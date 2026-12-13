@@ -1,0 +1,30 @@
+{
+  "source": "host-app/artwork/launcher.svg",
+  "source_sha256": "e34d6cc4168df5e16cf517c940e52b1472120d44c76eb01151cb4500caec4115",
+  "renderer": "analytic round-cap strokes 2x supersampling; exact-area premultiplied-alpha downsample; 3-box shadow",
+  "legacy_corner_radius": 115.0,
+  "rotation_degrees": 10.0,
+  "stroke_width": 44.0,
+  "gradient": [
+    "#3978F3",
+    "#16C9DF"
+  ],
+  "shadow_color": "#074BA6",
+  "shadow_alpha": 0.24,
+  "shadow_sigma": 11.0,
+  "radial_top_light": true,
+  "adaptive_full_bleed_background": true,
+  "Android_13_monochrome_icon": true,
+  "outputs": {
+    "host-app/src/main/res/drawable-nodpi/ic_launcher_foreground.png": "be6f51744cca2259a2e3b8aeb2817bf1574442759f3f644c5a90560b2944a0b8",
+    "host-app/src/main/res/drawable-nodpi/ic_launcher_background.png": "174dd833a580ece99a659e077af747ce693d8ef0f96ee10cbc1c8555accc328c",
+    "host-app/src/main/res/mipmap-mdpi/ic_launcher.png": "ca3807a72b46e55b7f2ca31d83576743d6b724a1364cf0168cf103c6b5ae19d4",
+    "host-app/src/main/res/mipmap-hdpi/ic_launcher.png": "e095582bf3f1dd846e332cf83ffa871649622f2cde37bb82ae53dcc4b27c5b7c",
+    "host-app/src/main/res/mipmap-xhdpi/ic_launcher.png": "854622b679b40ae656e5de5d6f7dfc34c8f981111359042c7580229f6e53d7bc",
+    "host-app/src/main/res/mipmap-xxhdpi/ic_launcher.png": "dcd5139333797bb7dc0bd15f51d562832660b0062d192c1bc58183afea2e9bfe",
+    "host-app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": "8b7215c20a23cf7e58237a74e9ec89f18f8a3ff895db0b7095e0bb00a2c4623b",
+    "host-app/src/main/res/drawable/ic_launcher_monochrome.xml": "7e756ed40d3c09b8db5fbd055587381b673438a8ec4fda98600aa8272e8ab252",
+    "host-app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml": "0c07490614bf34b2713efa6ec5d9f0c2d7efc6e7ba166e5e983c3147f8810f94",
+    "host-app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml": "111e032e04f6c97a63511a96fde92089a147a7da3638c99c7118b18f3f0af105"
+  }
+}

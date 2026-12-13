@@ -1,0 +1,46 @@
+cmake_minimum_required(VERSION 3.22)
+project(keal_vm C)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+# Both native roles use the same checked Rust source. The role split keeps
+# host-only zlib/cancellation symbols out of the guest preload library.
+find_program(KEAL_VM_RUSTC rustc REQUIRED)
+get_filename_component(KEAL_VM_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+file(GLOB KEAL_VM_RUST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../rust/*.rs")
+set(KEAL_VM_NDK_PREBUILT "${ANDROID_TOOLCHAIN_ROOT}")
+if(NOT EXISTS "${KEAL_VM_NDK_PREBUILT}/sysroot")
+  get_filename_component(KEAL_VM_NDK_PREBUILT "${CMAKE_C_COMPILER}" DIRECTORY)
+  get_filename_component(KEAL_VM_NDK_PREBUILT "${KEAL_VM_NDK_PREBUILT}" DIRECTORY)
+endif()
+foreach(role host guest)
+  set(archive "${CMAKE_CURRENT_BINARY_DIR}/rust-${role}/libkeal_vm_native_${role}.a")
+  add_custom_command(OUTPUT "${archive}"
+    COMMAND "${CMAKE_COMMAND}" -E env "RUSTC=${KEAL_VM_RUSTC}" bash
+      "${KEAL_VM_ROOT}/scripts/build_rust_native.sh" "${role}" "${archive}" "${KEAL_VM_NDK_PREBUILT}"
+    DEPENDS ${KEAL_VM_RUST_SOURCES} "${KEAL_VM_ROOT}/scripts/build_rust_native.sh"
+    VERBATIM)
+  add_custom_target(keal_vm_rust_${role}_build DEPENDS "${archive}")
+  add_library(keal_vm_rust_${role} STATIC IMPORTED)
+  set_target_properties(keal_vm_rust_${role} PROPERTIES IMPORTED_LOCATION "${archive}")
+  add_dependencies(keal_vm_rust_${role} keal_vm_rust_${role}_build)
+endforeach()
+add_library(keal_vm SHARED vm_boot.c vm_display.c vm_boot_unpack.c vm_atomic_publish.c)
+find_package(ZLIB REQUIRED)
+target_link_libraries(keal_vm keal_vm_rust_host ZLIB::ZLIB android)
+target_link_options(keal_vm PRIVATE -Wl,--gc-sections -Wl,--no-undefined)
+add_library(guestdiag SHARED guest_diagnostics.c)
+target_link_libraries(guestdiag log dl)
+add_library(guestboot SHARED guest_boot_shim.c guest_graphics_compat.c guest_redroid_stream.c guest_composer_aidl.c guest_ashmem_compat.c guest_property_store.c private_binder_client.c guest_property_context.c guest_property_client.c)
+target_link_libraries(guestboot keal_vm_rust_guest dl binder_ndk)
+target_link_options(guestboot PRIVATE -Wl,--gc-sections -Wl,--no-undefined)
+add_executable(guestbinderbroker private_binder_broker.c guest_property_context.c guest_property_store.c guest_property_service.c)
+target_link_libraries(guestbinderbroker dl)
+set_target_properties(guestbinderbroker PROPERTIES OUTPUT_NAME "libguestbinderbroker.so")
+
+add_executable(guestcomposerservice guest_composer_service.c)
+target_link_libraries(guestcomposerservice guestboot dl binder_ndk)
+set_target_properties(guestcomposerservice PROPERTIES OUTPUT_NAME "libguestcomposerservice.so")
+
+add_executable(guestsuspendservice guest_suspend_control.c)
+target_link_libraries(guestsuspendservice dl binder_ndk)
+set_target_properties(guestsuspendservice PROPERTIES OUTPUT_NAME "libguestsuspendservice.so")

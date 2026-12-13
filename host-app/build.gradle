@@ -1,0 +1,43 @@
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+
+android {
+    namespace 'keal.vm'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "keal.vm"
+        minSdk 29
+        targetSdk 35
+        versionCode 53
+        versionName "0.53-installd-owner-vibrator"
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_STL=c++_static'
+                cppFlags '-std=c++20'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path 'src/main/cpp/CMakeLists.txt'
+            version '3.28.3'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    sourceSets { main { assets { exclude 'guest_rootfs.tar.gz', 'guest_manifest.txt', 'libguestshim.so', 'art-rootfs.tar.gz', 'HelloGuest.dex', 'FrameworkProbe.dex', 'ClockProbe.dex', 'clock-native-spec.properties' } } }
+    kotlinOptions { jvmTarget = "21" }
+    buildFeatures { buildConfig true }
+}
+
+dependencies {
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+}

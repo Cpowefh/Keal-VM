@@ -1,0 +1,1347 @@
+{
+  "schema": 1,
+  "version": "20261206-graphics-v1",
+  "scope": "original CPU Redroid/SwiftShader fixed RGBA display; no hardware acceleration claim",
+  "files": [
+    {
+      "path": "apex/com.android.i18n/lib64/libandroidicu.so",
+      "bytes": 52712,
+      "sha256": "2bbdd6c5f5bcb2ec8172ee2b752c86287fb510d3f7c21684f897e88f8afb18e6"
+    },
+    {
+      "path": "apex/com.android.i18n/lib64/libicu.so",
+      "bytes": 70520,
+      "sha256": "4202bcd180e13d62577528fb1884eafb6659ed8e263385503ec6f193d5be3493"
+    },
+    {
+      "path": "apex/com.android.i18n/lib64/libicui18n.so",
+      "bytes": 2796512,
+      "sha256": "b7990bdc01e0d47b3883a1833b494f3d68d3d0d92ba469078fdf6a044d268f2d"
+    },
+    {
+      "path": "apex/com.android.i18n/lib64/libicuuc.so",
+      "bytes": 1986280,
+      "sha256": "45ad421afefd94acbfbc849792908b955dd4d5f4e8b46b6e9b227d688f150832"
+    },
+    {
+      "path": "apex/com.android.runtime/lib64/bionic/libc.so",
+      "bytes": 1110584,
+      "sha256": "59c743550e048137dbd937a50ee7e97cf8f7d9c9e42660a3413fcb4fc40c633f"
+    },
+    {
+      "path": "apex/com.android.runtime/lib64/bionic/libdl.so",
+      "bytes": 50760,
+      "sha256": "12b1854506e98bd0c15d68934b1e3b58a145fb34aead91d2ab2e01a460999e51"
+    },
+    {
+      "path": "apex/com.android.runtime/lib64/bionic/libdl_android.so",
+      "bytes": 34672,
+      "sha256": "6173219a5e133702182648edde55f98c478e295a80e3191ee69ae39b66d8e7bf"
+    },
+    {
+      "path": "apex/com.android.runtime/lib64/bionic/libm.so",
+      "bytes": 248984,
+      "sha256": "4f801773d48b7357fffcdd15ea41d3e4d740cfeffafb20e85dd5dbe7e7a9840d"
+    },
+    {
+      "path": "system/bin/bootanimation",
+      "bytes": 51992,
+      "sha256": "1dfb4b2e00ce7b7ea2fb691daf7581013f743ad809fe73d38213a2d0108ce118"
+    },
+    {
+      "path": "system/bin/surfaceflinger",
+      "bytes": 8303544,
+      "sha256": "c5f54e4ad4f46d15305e452fdacfd9bd272c903977f3913ddf53987d1fe0e6de"
+    },
+    {
+      "path": "system/lib64/aconfig_mediacodec_flags_c_lib.so",
+      "bytes": 51632,
+      "sha256": "61aaa3207700b2a4ed2bf5c3f226450ac389b2905e33ebfe8a4e0b676497b7c8"
+    },
+    {
+      "path": "system/lib64/aconfig_text_flags_c_lib.so",
+      "bytes": 51568,
+      "sha256": "c7f8f8a5e7f759231fc17f1296780bb94540cf7645f70afc684096cc50e1aec0"
+    },
+    {
+      "path": "system/lib64/android.companion.virtual.virtualdevice_aidl-cpp.so",
+      "bytes": 51960,
+      "sha256": "9c35214fc6a7150afd5c10fea5cb25dbd4f7e93a2c92721c38c3474349c0584a"
+    },
+    {
+      "path": "system/lib64/android.companion.virtualdevice.flags-aconfig-cc.so",
+      "bytes": 52608,
+      "sha256": "7caef92e7de712eefb29768af455a932ae02cd5be7dd16aea0dbf4d2e36e70d9"
+    },
+    {
+      "path": "system/lib64/android.database.sqlite-aconfig-cc.so",
+      "bytes": 51576,
+      "sha256": "4f8e2bafef14e957c9f5f8badc7df3cfa580abf46ce9855e9d1727ea7baa39f1"
+    },
+    {
+      "path": "system/lib64/android.hardware.camera.common@1.0.so",
+      "bytes": 35264,
+      "sha256": "a96626390e3b0e05984cdeb6d9cf6af0217c7bce0f7a0561f27152e4931e06fe"
+    },
+    {
+      "path": "system/lib64/android.hardware.camera.device@3.2.so",
+      "bytes": 236872,
+      "sha256": "12c47677efea169efb421aa501d387657bbe7667f35c5e52ccb90ab45df47456"
+    },
+    {
+      "path": "system/lib64/android.hardware.cas.native@1.0.so",
+      "bytes": 119112,
+      "sha256": "205020d4b787287534b45d7611ce617ef12f5cfd76b01ac65a7c31457912f31a"
+    },
+    {
+      "path": "system/lib64/android.hardware.cas@1.0.so",
+      "bytes": 284728,
+      "sha256": "006231559836db3110e16d82c5aabba36dedb99a7145491cfe98aa64cea8c1e5"
+    },
+    {
+      "path": "system/lib64/android.hardware.common-V2-cpp.so",
+      "bytes": 36128,
+      "sha256": "105f0ec587aab9a0de95baf733e9f18aff2f38388d8eed7b1de4c687a6568add"
+    },
+    {
+      "path": "system/lib64/android.hardware.common-V2-ndk.so",
+      "bytes": 51552,
+      "sha256": "2e3e9e58c04d3d49ecbf2a0d45d70f6301bb6bbbe729c3411fa449c6fc06207e"
+    },
+    {
+      "path": "system/lib64/android.hardware.common.fmq-V1-cpp.so",
+      "bytes": 35560,
+      "sha256": "748ad27982e9ad55385685fb73b61fb140e987fbe8b126b6fb5e4dc7a726b0e7"
+    },
+    {
+      "path": "system/lib64/android.hardware.common.fmq-V1-ndk.so",
+      "bytes": 51240,
+      "sha256": "985c96eee3c3e1ef39d874eac4bba4617cf3740b2a81637017a277a4e99ef2ef"
+    },
+    {
+      "path": "system/lib64/android.hardware.configstore-utils.so",
+      "bytes": 35720,
+      "sha256": "ac3508def292b2125cdfea914122b79085dcb0c874d7c7430620f88f21cd32b4"
+    },
+    {
+      "path": "system/lib64/android.hardware.configstore@1.0.so",
+      "bytes": 170064,
+      "sha256": "a3ddd17912eba4055e78ea5fbacc37b7185843135a8e9b1363dcd7851d639fc1"
+    },
+    {
+      "path": "system/lib64/android.hardware.configstore@1.1.so",
+      "bytes": 136016,
+      "sha256": "fd02f8a5e3e221d6bb28386376bf8798acb13b42c1ba023186e62b7c1314c166"
+    },
+    {
+      "path": "system/lib64/android.hardware.drm-V1-ndk.so",
+      "bytes": 201760,
+      "sha256": "25103464f6471a86708a2482756cfddab69887e17e922c16bee7d477abf59ca3"
+    },
+    {
+      "path": "system/lib64/android.hardware.drm.common-V1-ndk.so",
+      "bytes": 51240,
+      "sha256": "de7d1a537eb554f74cebc13384182e516c1a5b13b93420a3984bc2da1280b14f"
+    },
+    {
+      "path": "system/lib64/android.hardware.drm@1.0.so",
+      "bytes": 453736,
+      "sha256": "67554467d658c6e8d1e18595e858f751fb24768e70b361513b0d7a3f60e00a67"
+    },
+    {
+      "path": "system/lib64/android.hardware.drm@1.1.so",
+      "bytes": 303776,
+      "sha256": "3e4872ebe0a59109f64847c475c1779ee07747fc96e502949127ef674a04cb2a"
+    },
+    {
+      "path": "system/lib64/android.hardware.drm@1.2.so",
+      "bytes": 470056,
+      "sha256": "21f4bdbe14bde12ecfadbb542540cd8095e2f4a2bc9ab56f706ee8a462ceeb4e"
+    },
+    {
+      "path": "system/lib64/android.hardware.drm@1.3.so",
+      "bytes": 152696,
+      "sha256": "2c8ef61e95c410a3bf00148e79a524445af7f2d6cdd8615dd3c4f9f22efca3b0"
+    },
+    {
+      "path": "system/lib64/android.hardware.drm@1.4.so",
+      "bytes": 402928,
+      "sha256": "8a2c525e8ad93f9ea3994f8097bf13e00ce8ec51a1b43b1741f7bb7b42b52a80"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.allocator-V2-ndk.so",
+      "bytes": 69080,
+      "sha256": "4e6a5b7c7c4d52d7ec106951bfd55ed7f75027da9e873a838a41e28d256c8874"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.allocator@2.0.so",
+      "bytes": 119128,
+      "sha256": "2568d458b4e0655419c383947e930ae8e1d0b38a6294e6c30fdf535439da5172"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.allocator@3.0.so",
+      "bytes": 119128,
+      "sha256": "f2d5803b3f2494d8fee36af7497a002424ba04c53d1429853401478b6e5ad24c"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.allocator@4.0.so",
+      "bytes": 102608,
+      "sha256": "9ce098e79065864a7a9c7560b4b292af6332fdab8859d75d684b7888ed74f07b"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.bufferqueue@1.0.so",
+      "bytes": 253648,
+      "sha256": "3b03adb3793158cb35273d9a3066cd6c1a6e3e7dd6e65222ac761dd602d2d57b"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.bufferqueue@2.0.so",
+      "bytes": 220192,
+      "sha256": "47f3c0d5adba80dab74709ba963c0af064bde09e6a6b0a48458915c49ef8b49b"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.common-V6-ndk.so",
+      "bytes": 52000,
+      "sha256": "d737ae9d8b883bbc0082cd8c255d1b33765c722481221007afdc095be2751633"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.common@1.0.so",
+      "bytes": 35224,
+      "sha256": "148c7845ab652bb02119604f2d1cf88ee550e434d0479802655dda2d3d6425a7"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.common@1.1.so",
+      "bytes": 35240,
+      "sha256": "98806c723faf676ff173b61f2c131e952fd3fca9a1d2069eadd92d79ded762a3"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.common@1.2.so",
+      "bytes": 35272,
+      "sha256": "ed3f59dcb5a4c7b283b62f84732558a0ab8e77fa7c3b81d1f71c75180a1721b4"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.composer3-V4-ndk.so",
+      "bytes": 252288,
+      "sha256": "d7e118e69058588e8ba457ade330ba7e422f2effd5ee02965b20c64e6f5d857b"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.composer@2.1.so",
+      "bytes": 336904,
+      "sha256": "406412230670d1d21cfad2bcb2f8640e6be01b2e075f23457d4bf64a75fad8c5"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.composer@2.2.so",
+      "bytes": 254432,
+      "sha256": "2b95893b263e44e363a52f9987031319859d8575ef11a6f7d857c745eae1ff02"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.composer@2.3.so",
+      "bytes": 338280,
+      "sha256": "c20348ac5e8da03985aece01b39d5535c4f3db7e0a70f85d868832ce1bec0a90"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.composer@2.4.so",
+      "bytes": 405128,
+      "sha256": "2b41af62ced4775efb057b5a6f67f0555448273af7f7f8912aca4b1cc4651472"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.mapper@2.0.so",
+      "bytes": 119328,
+      "sha256": "1cf9c0eaf896cf5e9b2353cb08117db2cb9b861042dc9c7a0a3b82101a05e1e5"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.mapper@2.1.so",
+      "bytes": 119416,
+      "sha256": "8e3f7faf13eaf7c20fbecd25006aecbb2c7d493f0f17d9256c2c86398e9bfaab"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.mapper@3.0.so",
+      "bytes": 135976,
+      "sha256": "7640db9ddc4386e96a74ddce12d3901cf82b071e4df861bbb15ba6e32b464fab"
+    },
+    {
+      "path": "system/lib64/android.hardware.graphics.mapper@4.0.so",
+      "bytes": 169472,
+      "sha256": "4c8d8ccbb959c3d45810e8d053291e2080b863473a59eca218675c7069f05b19"
+    },
+    {
+      "path": "system/lib64/android.hardware.health-V4-ndk.so",
+      "bytes": 85696,
+      "sha256": "50fb7b05b903b4b0dd0c893852d83532ac24ae8c544bb60e7fa820844a719eff"
+    },
+    {
+      "path": "system/lib64/android.hardware.media.bufferpool2-V2-ndk.so",
+      "bytes": 118888,
+      "sha256": "87ab0849bb3f9565424b93c270514684e0d8d09e4f96a55b16f5f09583fb9e6b"
+    },
+    {
+      "path": "system/lib64/android.hardware.media.bufferpool@2.0.so",
+      "bytes": 252232,
+      "sha256": "e3ba3991cb425b92d2a1d224c30c596810db4503325f6b83a45fe699fe8289cc"
+    },
+    {
+      "path": "system/lib64/android.hardware.media.c2-V1-ndk.so",
+      "bytes": 284592,
+      "sha256": "f4003e80f62c193f1479ff6d07d9fcc1ee0531c1d5d7f696e24c5311c6267564"
+    },
+    {
+      "path": "system/lib64/android.hardware.media.c2@1.0.so",
+      "bytes": 619336,
+      "sha256": "a952e9aa28e7e9134a41aca7997d0b43fc1bccea936907fa8f98f721a117c88b"
+    },
+    {
+      "path": "system/lib64/android.hardware.media.c2@1.1.so",
+      "bytes": 203024,
+      "sha256": "17edea13acedf0910df0c0ec826457018e17660efa2b24fbfd663cfef1097e34"
+    },
+    {
+      "path": "system/lib64/android.hardware.media.c2@1.2.so",
+      "bytes": 219408,
+      "sha256": "253d1695a809c949e5ad885cf45c82f9845ddcd2393b3e7e84d4d04628176756"
+    },
+    {
+      "path": "system/lib64/android.hardware.media.omx@1.0.so",
+      "bytes": 486256,
+      "sha256": "538c3ee28dd6551964e71062c7607273a3d9df61f1e6bf7fe703c58fe86c712f"
+    },
+    {
+      "path": "system/lib64/android.hardware.media@1.0.so",
+      "bytes": 35256,
+      "sha256": "416184c7712972da535e78d08ec9114d46cf35d62704d3b27aa813a01b9b3e4b"
+    },
+    {
+      "path": "system/lib64/android.hardware.memtrack-V1-ndk.so",
+      "bytes": 68888,
+      "sha256": "6ceecc4d9abc4b9879a4c454833c3546c494f258d1b82482c9694f8fb6425f4b"
+    },
+    {
+      "path": "system/lib64/android.hardware.memtrack@1.0.so",
+      "bytes": 102560,
+      "sha256": "c93a0be1e986f4933c41672bac0986344c73af045e5a3271e76710581a6051fb"
+    },
+    {
+      "path": "system/lib64/android.hardware.power-V6-ndk.so",
+      "bytes": 118976,
+      "sha256": "f43f1df0ff5b0129b9ede3fa66c3e8532a10eaf1244c2ab56305646c49ee2a66"
+    },
+    {
+      "path": "system/lib64/android.hardware.power@1.0.so",
+      "bytes": 118984,
+      "sha256": "9a23719f2d8c0482d797ee81f66846d7792bf72cc1853181675ec3edd18cbcd3"
+    },
+    {
+      "path": "system/lib64/android.hardware.power@1.1.so",
+      "bytes": 119160,
+      "sha256": "06e7b11726d7f55205144bbbbc2dece2990eaa7f23967c7d329d936902eaa6d8"
+    },
+    {
+      "path": "system/lib64/android.hardware.power@1.2.so",
+      "bytes": 119096,
+      "sha256": "ed83ca1fa3e57bb46c42c499cd11e4cf53bfed1fc7a39bb586a84c003ddcdcb9"
+    },
+    {
+      "path": "system/lib64/android.hardware.power@1.3.so",
+      "bytes": 119168,
+      "sha256": "7aac1046a42571cffbf0340ac8423200018049214145c1d01bd9a854c9c61168"
+    },
+    {
+      "path": "system/lib64/android.hidl.allocator@1.0.so",
+      "bytes": 119104,
+      "sha256": "959e49751762856c819a5269a96c294503279155fbc9c68a521a3c6e9ef2ec88"
+    },
+    {
+      "path": "system/lib64/android.hidl.memory.token@1.0.so",
+      "bytes": 102552,
+      "sha256": "12823c1f383d30114056c76b5d8ef6f7e877aed4591e9157f6c1b624905955f3"
+    },
+    {
+      "path": "system/lib64/android.hidl.memory@1.0.so",
+      "bytes": 152392,
+      "sha256": "c373998b777f1914307655b8805e31352eadee4d1fd27142abec5cc24a544794"
+    },
+    {
+      "path": "system/lib64/android.hidl.safe_union@1.0.so",
+      "bytes": 35224,
+      "sha256": "457f7b2e4e0d1775612e94228963877a73b8dbb2db9ade6832e7852ab746c16b"
+    },
+    {
+      "path": "system/lib64/android.hidl.token@1.0-utils.so",
+      "bytes": 51888,
+      "sha256": "953660d833256661fc377a010f4424c4b6ab668dec4fc5bf1126393f3ad02530"
+    },
+    {
+      "path": "system/lib64/android.hidl.token@1.0.so",
+      "bytes": 119088,
+      "sha256": "3587efdca2bc3961eaf6a44a3dcf2383509f4ea99c35493f275b751603f0fa56"
+    },
+    {
+      "path": "system/lib64/android.media.audio.common.types-V4-cpp.so",
+      "bytes": 140736,
+      "sha256": "ed32141b3e22f2dcf7928f46a50da0f82e98410b38c1396d06083d7022198ac7"
+    },
+    {
+      "path": "system/lib64/android.media.audiopolicy-aconfig-cc.so",
+      "bytes": 51728,
+      "sha256": "500e3273dbb6ab68152dfb6d003944753b30562d2cb43ea883e5bbb273125602"
+    },
+    {
+      "path": "system/lib64/android.os.flags-aconfig-cc-host.so",
+      "bytes": 51560,
+      "sha256": "608763dd5f35edf1bd2980b9c81118114d1772383ecfb6c8f2490fdc25a27a73"
+    },
+    {
+      "path": "system/lib64/android.os.flags-aconfig-cc.so",
+      "bytes": 51560,
+      "sha256": "af375204491913b04c653b7db7cda48565dcec2a72895968e492a1647ac39239"
+    },
+    {
+      "path": "system/lib64/android.os.statsbootstrap_aidl-cpp.so",
+      "bytes": 69008,
+      "sha256": "c81236b98f10d28dbf1027f6e11232cbf77525b6b477b90fd8414d3c05269c3b"
+    },
+    {
+      "path": "system/lib64/android.system.suspend-V1-ndk.so",
+      "bytes": 68872,
+      "sha256": "e1331269949bee322269d2cba20659aa10c951fe28698338a3f3af7da4ead9f7"
+    },
+    {
+      "path": "system/lib64/audio-permission-aidl-cpp.so",
+      "bytes": 68472,
+      "sha256": "1098d78936623e6722f358eabaaa6b1180b5570f68454707a76a705d66b17ae4"
+    },
+    {
+      "path": "system/lib64/audioclient-types-aidl-cpp.so",
+      "bytes": 89224,
+      "sha256": "1929de2f057d72009459b8a88bb00ac299afe53815db13552c1c6d47237f9dc6"
+    },
+    {
+      "path": "system/lib64/audioflinger-aidl-cpp.so",
+      "bytes": 383544,
+      "sha256": "daf881f2902dd02dd48c75c66c043e5788c2637d3bb46a9abfb66c2de6c00ac5"
+    },
+    {
+      "path": "system/lib64/audiopolicy-aidl-cpp.so",
+      "bytes": 317136,
+      "sha256": "2ba482c53d2b1baf5d7277c89c3ef87300d692d82cf969ae9bdcd12e2b1a3b7f"
+    },
+    {
+      "path": "system/lib64/audiopolicy-types-aidl-cpp.so",
+      "bytes": 53800,
+      "sha256": "1e8998efb4d3cfba9acd9d3c82e96fad1eac5de2e105f04b9ad369fd678c2870"
+    },
+    {
+      "path": "system/lib64/av-types-aidl-cpp.so",
+      "bytes": 36472,
+      "sha256": "d6501dbae9c2e553db67bc64e721cc7ad99618029ad4ae0d92548bf007793556"
+    },
+    {
+      "path": "system/lib64/camera_platform_flags_c_lib.so",
+      "bytes": 52232,
+      "sha256": "934d63c406cb4f6841bb85c8df81836f77ab59ea6119e277527a6b33a6227321"
+    },
+    {
+      "path": "system/lib64/capture_state_listener-aidl-cpp.so",
+      "bytes": 51992,
+      "sha256": "4fa37013e778041d441578e6b98c9a3c162870f687811929d006c9f255bee58c"
+    },
+    {
+      "path": "system/lib64/com.android.media.audio-aconfig-cc.so",
+      "bytes": 52072,
+      "sha256": "41a9cb26b9c604e7a25300c20ee4323d49e12fff989c93a144b4eb2c0960df8b"
+    },
+    {
+      "path": "system/lib64/com.android.media.audioclient-aconfig-cc.so",
+      "bytes": 51616,
+      "sha256": "c889cc7142521b8cb925bbb64e497093e609b49e617f8595be51391dc0124c5f"
+    },
+    {
+      "path": "system/lib64/dynamic_instrumentation_manager_aidl-cpp.so",
+      "bytes": 68664,
+      "sha256": "cd17e1778f937376bca27aafc7cfb0588a2c0d652ecc957efd5ae8df0be88397"
+    },
+    {
+      "path": "system/lib64/effect-aidl-cpp.so",
+      "bytes": 85040,
+      "sha256": "920eb01f10aebe4427e18f386469b57736b697df061306ecf0b2ceece2e6cdbc"
+    },
+    {
+      "path": "system/lib64/framework-permission-aidl-cpp.so",
+      "bytes": 68576,
+      "sha256": "80f0e00b6d05cefe9c104819862ed743e5ce3366064314b3c4cef00b5d74b6ec"
+    },
+    {
+      "path": "system/lib64/graphicbuffersource-aidl-ndk.so",
+      "bytes": 102280,
+      "sha256": "dae507e1e6805026a581f8aebb0db543e58928a072cbfd022a963be5b6d8a2fe"
+    },
+    {
+      "path": "system/lib64/ld-android.so",
+      "bytes": 34080,
+      "sha256": "8c0f39337049618b77a7c3beaa4fedc9519852f4bb32ca0e7e71766fc89a0633"
+    },
+    {
+      "path": "system/lib64/lib-platform-compat-native-api.so",
+      "bytes": 51928,
+      "sha256": "f7f6817e3f3d8db4b39649956750976f476adbd57d6b616a30993a6de56b0a48"
+    },
+    {
+      "path": "system/lib64/libEGL.so",
+      "bytes": 270376,
+      "sha256": "9b98e4db8e9a8c1d131859ebba692ce214eba644fdfc7788904d7c0c26581d3f"
+    },
+    {
+      "path": "system/lib64/libEGL_angle.so",
+      "bytes": 696648,
+      "sha256": "1745190d08f97c0f3673c34d409c1141dc42856b5fd6f88190a646c3793aa1a0"
+    },
+    {
+      "path": "system/lib64/libETC1.so",
+      "bytes": 35408,
+      "sha256": "9e3adaa8d43cb4270b11a209b6f46ef914922d54b18730d5dbcaa968d48c703b"
+    },
+    {
+      "path": "system/lib64/libGLESv1_CM.so",
+      "bytes": 51768,
+      "sha256": "c7965c92d734165dfa7910580926f62b4effbc5a0b2498664a8d3c11f68f0ffe"
+    },
+    {
+      "path": "system/lib64/libGLESv1_CM_angle.so",
+      "bytes": 52808,
+      "sha256": "d720171612068de9e80b270d47f1c27f0e8f9f04ff188d3d42bf6264be93a3c2"
+    },
+    {
+      "path": "system/lib64/libGLESv2.so",
+      "bytes": 117136,
+      "sha256": "b9a5ddd70ca9948c5436339cacb7a9159f83e3693697794ca6477853b3934937"
+    },
+    {
+      "path": "system/lib64/libGLESv2_angle.so",
+      "bytes": 6189496,
+      "sha256": "f0d43104f6d607375e01c1ab5b7e3c3a220c2f9a8f61101307a3f232b8997bcc"
+    },
+    {
+      "path": "system/lib64/libGLESv3.so",
+      "bytes": 117136,
+      "sha256": "31fd89082452c5cefa2c8913ae7c12af7b9792ed17c257e3d08a1b7dbb69ac00"
+    },
+    {
+      "path": "system/lib64/libOpenSLES.so",
+      "bytes": 35896,
+      "sha256": "d5b4bdd45da972ba2837a463fbc949d2be8310c1b7fbdc3a6927f2650b23e422"
+    },
+    {
+      "path": "system/lib64/libPlatformProperties.so",
+      "bytes": 119048,
+      "sha256": "2809b1237df22d295806067e9b0adfa44ede6620a2fcfac75a39ebcc90717e29"
+    },
+    {
+      "path": "system/lib64/libSurfaceFlingerProp.so",
+      "bytes": 118128,
+      "sha256": "d8504231e3a375d8cf4ba88b49e5d7e43a25b639cf61308577c4b2f723cebb4c"
+    },
+    {
+      "path": "system/lib64/libaconfig_storage_read_api_cc.so",
+      "bytes": 122096,
+      "sha256": "a0f9bbca7a5aee17183125b18a48fb261864e7f18418b0985e2673c146b3c162"
+    },
+    {
+      "path": "system/lib64/libactivitymanager_aidl.so",
+      "bytes": 68712,
+      "sha256": "a65e1176d445350a7546242a53dfd4984cdb9d28b86a1d7a2837ae685b917f29"
+    },
+    {
+      "path": "system/lib64/libandroid.so",
+      "bytes": 286264,
+      "sha256": "e7d017bc24926555e3fd689aa0da5997b0ff30050949c12f29960881853e2f78"
+    },
+    {
+      "path": "system/lib64/libandroid_net.so",
+      "bytes": 35288,
+      "sha256": "5ec401a50150bc6b6cd4352367f224e148ce906690800bf4ddb9696b8321e353"
+    },
+    {
+      "path": "system/lib64/libandroid_runtime.so",
+      "bytes": 2887672,
+      "sha256": "0c018a1a2d49cbc94cf38db37b1c05045a6eed6bb71adc029856bab6949483a2"
+    },
+    {
+      "path": "system/lib64/libandroid_runtime_lazy.so",
+      "bytes": 51320,
+      "sha256": "4e6664da4c58aed1f0dcd1e8aace18ed3a1d2e0c916d98fccb846026eb9f01b5"
+    },
+    {
+      "path": "system/lib64/libandroidfw.so",
+      "bytes": 862856,
+      "sha256": "aff9f7b18f6b8e946aa4bfb18d91f95be43c5b63a08f308f088417f81aad5ad5"
+    },
+    {
+      "path": "system/lib64/libapexsupport.so",
+      "bytes": 186016,
+      "sha256": "2752bdd479552c5ef3d7620d9ef1825259cfaa06e226acdc7249d17532acd666"
+    },
+    {
+      "path": "system/lib64/libappfuse.so",
+      "bytes": 85352,
+      "sha256": "1556e70dd87abdae54f7f1fc000dcc65db66fed1d7d6e88ba0025629a0cbed62"
+    },
+    {
+      "path": "system/lib64/libaudio_aidl_conversion_common_cpp.so",
+      "bytes": 293200,
+      "sha256": "6d4e997a691ea7bbd4ee74e9a9869cedd1a9163f4f5c2b15cf2b6d00eb0e7255"
+    },
+    {
+      "path": "system/lib64/libaudioclient.so",
+      "bytes": 1091536,
+      "sha256": "a93c18ff8ebf72dc4c596151e440335cd64bf37dcd8a8d19e8a348a88d7e7304"
+    },
+    {
+      "path": "system/lib64/libaudioclient_aidl_conversion.so",
+      "bytes": 378336,
+      "sha256": "e33e3a8cb19a44def542a3686e1b6202eff1726b04080b57e47bd126ef8d45ce"
+    },
+    {
+      "path": "system/lib64/libaudiofoundation.so",
+      "bytes": 308088,
+      "sha256": "b73c2de4f9cf0b5efb421d174f5816b2b76aa2c771531c9b3b08dfab22ba3e89"
+    },
+    {
+      "path": "system/lib64/libaudiomanager.so",
+      "bytes": 52112,
+      "sha256": "07da6041a8f5d78f19c9044a7d15b62345eaafaa380c8f678c5b86ae3bac9d72"
+    },
+    {
+      "path": "system/lib64/libaudiopolicy.so",
+      "bytes": 108144,
+      "sha256": "ee0f7950e40db7353a2c6e8f5215768300c125b1d5d702bc903e22a764bb570c"
+    },
+    {
+      "path": "system/lib64/libaudioutils.so",
+      "bytes": 365624,
+      "sha256": "e6528c4427c1946dcd02ae35089b4281e95869975ef44be68419730d6e0ac289"
+    },
+    {
+      "path": "system/lib64/libbase.so",
+      "bytes": 218576,
+      "sha256": "fbb5a980b4fc9be54ebf9e8dfb6e396b8ad03b5b921f02bb0ecd901bdc8717ec"
+    },
+    {
+      "path": "system/lib64/libbattery.so",
+      "bytes": 35776,
+      "sha256": "00d81bc2f769e9fa2f453599f61794ff163ed4a2fdb39629a26cc080147c3be8"
+    },
+    {
+      "path": "system/lib64/libbinder.so",
+      "bytes": 818280,
+      "sha256": "a5c3d9bcdd1c567c6ee0caa66ea4cccac7cbf0c932f566f83990df9e018ec4c9"
+    },
+    {
+      "path": "system/lib64/libbinder_ndk.so",
+      "bytes": 188008,
+      "sha256": "feee9303fc1f98284ee8a8300bee1259071d4c9b0a0bef244e305e6990cc8f2d"
+    },
+    {
+      "path": "system/lib64/libbinderdebug.so",
+      "bytes": 86328,
+      "sha256": "00e43fdfc54a4ef284b67383a3df0301c33ea3c99c6918ad6d0ce91aae20950e"
+    },
+    {
+      "path": "system/lib64/libbootanimation.so",
+      "bytes": 118256,
+      "sha256": "e247f22d7259ee3f10236887c0f97caccbfd741c8d0a2cb50dba2b00752c0126"
+    },
+    {
+      "path": "system/lib64/libbpf_bcc.so",
+      "bytes": 84720,
+      "sha256": "ad2c676d6d095feb9955c558135c7d2c556d0e79cc5ca15230d02092b4da0fcb"
+    },
+    {
+      "path": "system/lib64/libbpf_minimal.so",
+      "bytes": 68120,
+      "sha256": "d683c0d89dd01dc286517e3d0beb4ba9101ea5f68c3c6787c3dbde5e67b8530c"
+    },
+    {
+      "path": "system/lib64/libc++.so",
+      "bytes": 1034696,
+      "sha256": "9c049c3162c05531936ff4b3d78473e9daddc06b5c501f5384a7413975058217"
+    },
+    {
+      "path": "system/lib64/libcamera_client.so",
+      "bytes": 650288,
+      "sha256": "37bec5d7a6e776fcce888bde2943736bb4cb4f42773cb0c82bad82b8068a3016"
+    },
+    {
+      "path": "system/lib64/libcamera_metadata.so",
+      "bytes": 90448,
+      "sha256": "408b3426ecd6b8cc87bd1086f0f0b385213cae575d8ebbcb35f801b15c44df70"
+    },
+    {
+      "path": "system/lib64/libclang_rt.ubsan_standalone-aarch64-android.so",
+      "bytes": 925856,
+      "sha256": "58d462c9a050325831e36539f11093b785546a3ec8994f2ba9e43e306cbb3b02"
+    },
+    {
+      "path": "system/lib64/libcodec2.so",
+      "bytes": 35160,
+      "sha256": "24fa0ab6dc7530a471c98d487bdea4bcdbc8869356cec3ad74a14ed770ca4165"
+    },
+    {
+      "path": "system/lib64/libcodec2_aidl_client.so",
+      "bytes": 155904,
+      "sha256": "55423fc97e69b8f90801b49f9d883f1a95f1d1d1c5c6e0d27252fcd5f2d8f4f7"
+    },
+    {
+      "path": "system/lib64/libcodec2_client.so",
+      "bytes": 356312,
+      "sha256": "fcd6b53ece8b57f3b2b460fe6630437f5d37323a40603b8ce8af1cfb5686bb97"
+    },
+    {
+      "path": "system/lib64/libcodec2_hal_common.so",
+      "bytes": 119552,
+      "sha256": "66e174ccb028c3d0b54197cce6910eee2b289b2ca1c89cc0ad3814e644a2d29a"
+    },
+    {
+      "path": "system/lib64/libcodec2_hidl_client@1.0.so",
+      "bytes": 136976,
+      "sha256": "7076c703a8298ae931a922ce42464d7a9b5d8dcc17e66d29a01190edb03880f6"
+    },
+    {
+      "path": "system/lib64/libcodec2_hidl_client@1.1.so",
+      "bytes": 35400,
+      "sha256": "49ad6836e935894d1d9e24bd36091ac62b647e799477c348bc5767452fc42376"
+    },
+    {
+      "path": "system/lib64/libcodec2_hidl_client@1.2.so",
+      "bytes": 35432,
+      "sha256": "98a181fb9917bc906cfc97933b96b28668fd7c2b5df16b5ca5c1eb921ce6116f"
+    },
+    {
+      "path": "system/lib64/libcodec2_vndk.so",
+      "bytes": 806344,
+      "sha256": "596d82f69862516ab30be9f16d8c48ebb0c63272ecc9b5d0e6aa6e493791dba4"
+    },
+    {
+      "path": "system/lib64/libcrypto.so",
+      "bytes": 1442976,
+      "sha256": "ed3032873dd743c153e3ae8a5737cd00e5624d63ead583694b68e0ba3abd7acb"
+    },
+    {
+      "path": "system/lib64/libcutils.so",
+      "bytes": 118224,
+      "sha256": "c429e12271cf3fbc0b220fff8bac8ab043837d8dff476aa2cb6d7144fccd02e5"
+    },
+    {
+      "path": "system/lib64/libdataloader.so",
+      "bytes": 102208,
+      "sha256": "6e0b01e132d939c9a5e4ce89ab0f4ece95588eeb856994b8d27863cc1c20d48e"
+    },
+    {
+      "path": "system/lib64/libdatasource.so",
+      "bytes": 168528,
+      "sha256": "941ff5a53c8f064bcc35c775da3dc3c264baa9805b2df8b05f4120d99271e275"
+    },
+    {
+      "path": "system/lib64/libdebuggerd_client.so",
+      "bytes": 36920,
+      "sha256": "0199e184665a30ec341de2ecca56020fe3798434818f2e54ffb675e675d02995"
+    },
+    {
+      "path": "system/lib64/libdebugstore_cxx.so",
+      "bytes": 218656,
+      "sha256": "9e0db01da514a4143d7427e74af08d762331de9e5dad6ac4055f6b593e0d87f3"
+    },
+    {
+      "path": "system/lib64/libdmabufheap.so",
+      "bytes": 102296,
+      "sha256": "2f1371a733f19c99f351eab052da4f2527717268a8e0c1d516c20c18c7f84b80"
+    },
+    {
+      "path": "system/lib64/libdng_sdk.so",
+      "bytes": 792416,
+      "sha256": "232416c0e43a1373176f0c3db61b35d86ffe0eccf57953ffbdb782bf65e4dcde"
+    },
+    {
+      "path": "system/lib64/libegl_flags.so",
+      "bytes": 51576,
+      "sha256": "972cf7a8a52accbab34780515b84febf9fd658a4bc2d70bfcac2eef49dc6650b"
+    },
+    {
+      "path": "system/lib64/libexpat.so",
+      "bytes": 184848,
+      "sha256": "467e49b9867204462cbcb453c7ce2a1a05ff2d86f1fa1fd1b57aea4804671287"
+    },
+    {
+      "path": "system/lib64/libfmq.so",
+      "bytes": 51688,
+      "sha256": "aaacfad2e03c5c35485354827d7bbd82ec6efc93d6ccce9d0887a1c0ff8f6e35"
+    },
+    {
+      "path": "system/lib64/libft2.so",
+      "bytes": 621408,
+      "sha256": "cd68b5ff3293f44330194f7c04ea1cfb4be8a32b290b4532c9b78d795f7958f1"
+    },
+    {
+      "path": "system/lib64/libgralloctypes.so",
+      "bytes": 101472,
+      "sha256": "a9dc89f3e3ccc2ee2b5e49937df6944449b46230619c0cc1edcbecf73848bb97"
+    },
+    {
+      "path": "system/lib64/libgraphicsenv.so",
+      "bytes": 85824,
+      "sha256": "f0632113ac8cdb1f4e11b057ef23737d4c55f2893a475a1246542e6474d216eb"
+    },
+    {
+      "path": "system/lib64/libgui.so",
+      "bytes": 1679856,
+      "sha256": "8fafb7fbb523fe46705ec2572e22a2bd69ac29432274da955ebc68b67075825c"
+    },
+    {
+      "path": "system/lib64/libhardware.so",
+      "bytes": 35496,
+      "sha256": "6b65abc7d899e1229b496f91bcf266d5907dd7e8a04dfd4bb78de96a2ae503dd"
+    },
+    {
+      "path": "system/lib64/libhardware_legacy.so",
+      "bytes": 52232,
+      "sha256": "09e4e2e2a8211ddb787ea098bd73b53ade7081db15966e7399a211d04a5cbe8c"
+    },
+    {
+      "path": "system/lib64/libharfbuzz_ng.so",
+      "bytes": 1071000,
+      "sha256": "b3a9b01a5c6f2b3ef15bb56538396ce3138d770f5e47ed4ed21f260d08f7fb2e"
+    },
+    {
+      "path": "system/lib64/libharfbuzz_subset.so",
+      "bytes": 1003960,
+      "sha256": "cb732e8acbe5b9b9722a41d04d90414281029a4ae74669e592eb9261c0163f0a"
+    },
+    {
+      "path": "system/lib64/libheif.so",
+      "bytes": 72192,
+      "sha256": "d6af5d4aa76a4f6a74ce7f693b7ac171484fa40aedf6344f14bdf41bef193cd1"
+    },
+    {
+      "path": "system/lib64/libhidlallocatorutils.so",
+      "bytes": 35360,
+      "sha256": "d0510c8ead29c36b071741bc7a2cdd06c804da91871d144c86bfa092b794ff4e"
+    },
+    {
+      "path": "system/lib64/libhidlbase.so",
+      "bytes": 711904,
+      "sha256": "1e218b4cf9cede7f9c79331e0b2a1e23a1c4acb35661eb646d7a77ba997c335b"
+    },
+    {
+      "path": "system/lib64/libhidlmemory.so",
+      "bytes": 52176,
+      "sha256": "f1286e6fd6d2b0eeff9a68973f6507798121548e31b5f0d7e0354aceea587874"
+    },
+    {
+      "path": "system/lib64/libhwui.so",
+      "bytes": 13054464,
+      "sha256": "443bb5908f2d29cb9675b6e8b419d908dc5cf82ee91a06d66ed246ce2a2b43eb"
+    },
+    {
+      "path": "system/lib64/libimage_io.so",
+      "bytes": 234880,
+      "sha256": "bcaafd6724abd0e5a5213ddc1ddb761a7459bd49091c02692b1338560dc62f09"
+    },
+    {
+      "path": "system/lib64/libimg_utils.so",
+      "bytes": 151040,
+      "sha256": "cec5763fa12942ee08c66f6e6280b16c4698dd97441bffc887297b9f1428c759"
+    },
+    {
+      "path": "system/lib64/libincfs.so",
+      "bytes": 201992,
+      "sha256": "6290f015c7642be05418cbafcf82f450ef1b403484e892d6af9ae085665c7909"
+    },
+    {
+      "path": "system/lib64/libinput.so",
+      "bytes": 1651304,
+      "sha256": "074152f08ab94a7296f4004c60456514bc005c3bc24512516d2de7ddc3851465"
+    },
+    {
+      "path": "system/lib64/libion.so",
+      "bytes": 51232,
+      "sha256": "f6f2c304e1f514fddcd7eeca96bbcac1844a5794afa5bc35899d554acc70d4c0"
+    },
+    {
+      "path": "system/lib64/libjnigraphics.so",
+      "bytes": 51840,
+      "sha256": "7142d640046b3cbea5735a41243297180c4f029dd31f003ccafa9b3e3047cf29"
+    },
+    {
+      "path": "system/lib64/libjpeg.so",
+      "bytes": 354600,
+      "sha256": "7e80d6732b8dee04898761b065b9a79ee17cacac548d6062e80f51d5f42fe9be"
+    },
+    {
+      "path": "system/lib64/libjpegdecoder.so",
+      "bytes": 36000,
+      "sha256": "3c427c783d6bb06f5a941aed6acdaa2bde2ab83959e4752f197f81509c7d0750"
+    },
+    {
+      "path": "system/lib64/libjpegencoder.so",
+      "bytes": 51992,
+      "sha256": "801314c29503b3732d199aa203218ad275f74c58df7f2d5735b8e4488f8fdcd0"
+    },
+    {
+      "path": "system/lib64/liblog.so",
+      "bytes": 102536,
+      "sha256": "adef36a1cadaa9ae6682d08ac520259ce0b4729118c041f738171ac464543e09"
+    },
+    {
+      "path": "system/lib64/liblzma.so",
+      "bytes": 200168,
+      "sha256": "0626b0f378f2f18d3753b6cb17ce8bcb27555795c8c4b97ad9480bae4228a622"
+    },
+    {
+      "path": "system/lib64/libmedia.so",
+      "bytes": 686960,
+      "sha256": "c14b44159e00611cc7535eed5682e44bc0af71174fb76691ddfd1eb1e394bb56"
+    },
+    {
+      "path": "system/lib64/libmedia_codeclist.so",
+      "bytes": 102392,
+      "sha256": "5965f7943c5caf37b2de1e80fa5324662295dc4702db563a0e2f54f2894837b6"
+    },
+    {
+      "path": "system/lib64/libmedia_codeclist_capabilities.so",
+      "bytes": 220064,
+      "sha256": "cb13d843d07bf3f5732a310520dd73d5f27aa462a0da9d19cac8cef6b6d259d6"
+    },
+    {
+      "path": "system/lib64/libmedia_helper.so",
+      "bytes": 138352,
+      "sha256": "bcbd2bf4c37f9e09fa91bee55a60936bc2d5dd646ed1a90e4cc1fd65e7ede569"
+    },
+    {
+      "path": "system/lib64/libmedia_jni_utils.so",
+      "bytes": 35688,
+      "sha256": "2aade0f78b84e24b9164be0770b566447c803dff452b140e8a8017f8f2b82511"
+    },
+    {
+      "path": "system/lib64/libmedia_omx.so",
+      "bytes": 218896,
+      "sha256": "c813edb7e346359c159e80e160b42d54129dc659ef70a2acd7c1b84fdf548376"
+    },
+    {
+      "path": "system/lib64/libmedia_omx_client.so",
+      "bytes": 36888,
+      "sha256": "fa2e5c23130c820661a0d1533ea356c7c3b4802c74c090e480a0883312fc74c7"
+    },
+    {
+      "path": "system/lib64/libmediadrm.so",
+      "bytes": 567608,
+      "sha256": "eac34f8107cf1b63844c013185020516969de30a4f7c5ae73b8be4d91124bd0a"
+    },
+    {
+      "path": "system/lib64/libmediadrmmetrics_lite.so",
+      "bytes": 119992,
+      "sha256": "f9ab3c93ca0203f2a8b6d75b00baceaf1a86b6be6ba3eb223ec32d538fe1f19e"
+    },
+    {
+      "path": "system/lib64/libmediametrics.so",
+      "bytes": 104792,
+      "sha256": "e34a1a9af4615ba1ab9d107f7b1e8f437af7575acb7c4c119c003e214deb19df"
+    },
+    {
+      "path": "system/lib64/libmediandk.so",
+      "bytes": 289536,
+      "sha256": "fde20171d850c211af19b96ebc0e68ad0042919ec3e9211d702c442cddc86b9e"
+    },
+    {
+      "path": "system/lib64/libmediandk_utils.so",
+      "bytes": 35288,
+      "sha256": "52691b18985c7ceb87dcabb17dfb4de083c228015ee5aa2b2b1377462ecac06f"
+    },
+    {
+      "path": "system/lib64/libmediautils.so",
+      "bytes": 560672,
+      "sha256": "6cc95bdc4f9334e22211ad2596f27f87c3016ec01bd93f77969bb2eb867c609d"
+    },
+    {
+      "path": "system/lib64/libmeminfo.so",
+      "bytes": 119160,
+      "sha256": "3fd4d750d6f1c66666a5a2aaab5ead9f92629f3449e841ca3a50321a377b17a3"
+    },
+    {
+      "path": "system/lib64/libmemtrack.so",
+      "bytes": 51856,
+      "sha256": "dfc67160bf10a7e2c2558fae2605fe9b66a1517c83d608a4373cf7d473628df7"
+    },
+    {
+      "path": "system/lib64/libmemunreachable.so",
+      "bytes": 256424,
+      "sha256": "132be8e52e7e432c83ec09631b3605155cbb251a6ca95ab554c5974e8010ccb2"
+    },
+    {
+      "path": "system/lib64/libminikin.so",
+      "bytes": 605016,
+      "sha256": "8010794043b40e964ca131b049ea4a21ac4204a63ede3141ae09a65ef2bfa3a6"
+    },
+    {
+      "path": "system/lib64/libnativebridge_lazy.so",
+      "bytes": 51424,
+      "sha256": "b73d9cadfcd60a6e1daffd54afe055104fd0a98e23f12159931269e8162f5336"
+    },
+    {
+      "path": "system/lib64/libnativedisplay.so",
+      "bytes": 101656,
+      "sha256": "21fcee6ece4b663e49f439ae3d2400748fa9dc46f063dbe17301eb28f6855ec2"
+    },
+    {
+      "path": "system/lib64/libnativeloader_lazy.so",
+      "bytes": 51512,
+      "sha256": "7ce5636e7984708b93dc30d068318fe95637c820a4f2018050976e360336290c"
+    },
+    {
+      "path": "system/lib64/libnativewindow.so",
+      "bytes": 68248,
+      "sha256": "b41458b613bd7925389f6769cd42007d1c9b04d601359cffa215c2dce2cc7659"
+    },
+    {
+      "path": "system/lib64/libnblog.so",
+      "bytes": 251776,
+      "sha256": "b6bf56be7a254137ee631f5a47973daf3d9d95264fe8e176628e6bb69f9de530"
+    },
+    {
+      "path": "system/lib64/libnetd_client.so",
+      "bytes": 52288,
+      "sha256": "90f480fe6707f85828d211d9e1b26b99f2728881093c66077afa91a62c6c86fc"
+    },
+    {
+      "path": "system/lib64/libnetdutils.so",
+      "bytes": 119728,
+      "sha256": "56307af747fdaaf9b531039e27e1d3491e8e08cf6a5e281fbba31f892bfcc41c"
+    },
+    {
+      "path": "system/lib64/libpackagelistparser.so",
+      "bytes": 51576,
+      "sha256": "52bb6e53a00e9c7b7329731d9dad0ebfc59f792917d3861df498d3f6db9ac888"
+    },
+    {
+      "path": "system/lib64/libpcre2.so",
+      "bytes": 379632,
+      "sha256": "b04c1e73dd9bf79f899eb15467eb47c025d9383ae5f750ef88a4c978fe014316"
+    },
+    {
+      "path": "system/lib64/libpdfium.so",
+      "bytes": 4880168,
+      "sha256": "5edd76d62bd9933d5717634be75561092cb7d72852b2cc77759093564f705f8a"
+    },
+    {
+      "path": "system/lib64/libperfetto_c.so",
+      "bytes": 828416,
+      "sha256": "b08fc53bf1e89be61c0aea4a92b8d07266a361e46bf0c7a300f27aba2cb60585"
+    },
+    {
+      "path": "system/lib64/libpermission.so",
+      "bytes": 85640,
+      "sha256": "2c482e2db317cc056d39bfff21b2714ab3e74a48336921de51dd4cc8a7dbd458"
+    },
+    {
+      "path": "system/lib64/libpiex.so",
+      "bytes": 119296,
+      "sha256": "66fccafb1561b65e86d738287442a8daaa10c540b60446742d10016a179f1143"
+    },
+    {
+      "path": "system/lib64/libpng.so",
+      "bytes": 251232,
+      "sha256": "525a165ff79c37d075d3785054b8cc4ce61459f3484b77f90b46728aea02eb14"
+    },
+    {
+      "path": "system/lib64/libpowermanager.so",
+      "bytes": 317256,
+      "sha256": "a62275f2e6959931e2bf1553d62af0d330628e9764b4059432d0ae9e0d339c6e"
+    },
+    {
+      "path": "system/lib64/libprocessgroup.so",
+      "bytes": 367088,
+      "sha256": "a8b9d70016c8aec1acf796bef3203013e9c5aa0e6e443df17f7b1feba075556e"
+    },
+    {
+      "path": "system/lib64/libprocinfo.so",
+      "bytes": 35936,
+      "sha256": "ea5a1ec5bf27138601f793e5c784a1d6a2a2359a9f9c19d1bff50a96451e79b3"
+    },
+    {
+      "path": "system/lib64/libprotobuf-cpp-lite.so",
+      "bytes": 579048,
+      "sha256": "464d298d27298c6415a0925647d08f38478f98977f39c3331d7b3bb1c7312028"
+    },
+    {
+      "path": "system/lib64/libselinux.so",
+      "bytes": 118672,
+      "sha256": "7914ebc74a4845aa46a5c62d819c532663b65f6c685979eacb0ebaaea1dd5135"
+    },
+    {
+      "path": "system/lib64/libsensor.so",
+      "bytes": 118792,
+      "sha256": "ad9a1fd31d43418350857037a2a3be8ec7fac69660adee59a87789b92d7be815"
+    },
+    {
+      "path": "system/lib64/libsfplugin_ccodec.so",
+      "bytes": 893344,
+      "sha256": "a818802a703a21d8bfc2460f4e79cb283672a37987568268e669d3bca4750f8c"
+    },
+    {
+      "path": "system/lib64/libsfplugin_ccodec_utils.so",
+      "bytes": 570320,
+      "sha256": "d21a4b63b2a77d55fd884614a914b147899f941d6c2e63acad0b08b5fa8ac1e0"
+    },
+    {
+      "path": "system/lib64/libshmemcompat.so",
+      "bytes": 35912,
+      "sha256": "238f3082fbb5e340d4ad205c765d6204cee771c674da75e05a0a637b02183996"
+    },
+    {
+      "path": "system/lib64/libshmemutil.so",
+      "bytes": 35256,
+      "sha256": "c8e8f87a9f23c55e245e4a5e48df947d2146d237c79839bb3f97139d39c8550e"
+    },
+    {
+      "path": "system/lib64/libspeexresampler.so",
+      "bytes": 51736,
+      "sha256": "68859478e4ad322a7fd03ec712f60347886de29540b6bd5b49f1376905a6b09d"
+    },
+    {
+      "path": "system/lib64/libsqlite.so",
+      "bytes": 1586440,
+      "sha256": "d8d36d7b74a54ec84ce5105ed4cc1a7245a6c982513f659d5c7f82ea1da2cef1"
+    },
+    {
+      "path": "system/lib64/libstagefright.so",
+      "bytes": 2063072,
+      "sha256": "725e8ad1bf75e1a4121a23a0282b0e4308691862e58086c16a6e46bf3b624209"
+    },
+    {
+      "path": "system/lib64/libstagefright_aidl_bufferpool2.so",
+      "bytes": 185384,
+      "sha256": "2a2bc08c3de10eba7c24a8c4abea1bbc46708e252eb6d6f1c5a83bfae17d1b65"
+    },
+    {
+      "path": "system/lib64/libstagefright_bufferpool@2.0.1.so",
+      "bytes": 219152,
+      "sha256": "6438aca45456540825aff95f0a0b4ab5bdd4eb1199828c53bf265e8daed8a272"
+    },
+    {
+      "path": "system/lib64/libstagefright_bufferqueue_helper.so",
+      "bytes": 119080,
+      "sha256": "e9d1cd273fb5aea113d52d13207b03cb89a7866e9c79f71f9afe47705ce06230"
+    },
+    {
+      "path": "system/lib64/libstagefright_codecbase.so",
+      "bytes": 85360,
+      "sha256": "13b2802ffe93608efc65c454eb26eefef20e5dcdf395809638ae18c2439f93fd"
+    },
+    {
+      "path": "system/lib64/libstagefright_foundation.so",
+      "bytes": 252848,
+      "sha256": "00772bf0c88b922428169dd57c73b6b9317c92edc253387d9ba27ccd27c1207d"
+    },
+    {
+      "path": "system/lib64/libstagefright_framecapture_utils.so",
+      "bytes": 204184,
+      "sha256": "5470c66aa17cdfc4114e97c70c6b5a99fea17a1805c5812bfd9917318168616b"
+    },
+    {
+      "path": "system/lib64/libstagefright_graphicbuffersource_aidl.so",
+      "bytes": 52304,
+      "sha256": "4864e28dd90f57022d554703b07ec90a3d8a1b4b0583e390f134c1299f7b2271"
+    },
+    {
+      "path": "system/lib64/libstagefright_http_support.so",
+      "bytes": 35520,
+      "sha256": "6532ac03a4df263d132986980ea31648f96f41424783f5fd7add4b86c96fb905"
+    },
+    {
+      "path": "system/lib64/libstagefright_omx.so",
+      "bytes": 334640,
+      "sha256": "27ba15f4f72c2a3d4bb0ca3ac03f72e7e4dfec0138203a8351c8d103d2cac3fc"
+    },
+    {
+      "path": "system/lib64/libstagefright_omx_utils.so",
+      "bytes": 51600,
+      "sha256": "621491f92e07f0a09d30670b3cb14390677805c92f0fbaf8422c9a2ffadc99cd"
+    },
+    {
+      "path": "system/lib64/libstagefright_surface_utils.so",
+      "bytes": 51952,
+      "sha256": "23a7bd4a99567481901be016bf375189e51d99e3b005be1f9a9e11073d63d29a"
+    },
+    {
+      "path": "system/lib64/libstagefright_xmlparser.so",
+      "bytes": 136000,
+      "sha256": "50b712a6d5e7d4dd9f1fae5ea4954c2eab993966d143b03714aa56cd1d606d9c"
+    },
+    {
+      "path": "system/lib64/libstatsbootstrap.so",
+      "bytes": 51512,
+      "sha256": "d38d1fe39889841901cf10ca51631b08dac60ae14ad1532a45c94927d7c5e591"
+    },
+    {
+      "path": "system/lib64/libstatslog_surfaceflinger.so",
+      "bytes": 36416,
+      "sha256": "931df01593736922721d6337e80249744d738f263f6af7f2a2efaa5c60e73490"
+    },
+    {
+      "path": "system/lib64/libsync.so",
+      "bytes": 51232,
+      "sha256": "156ea1a85f72f5fdad072ac2bc459dd8105f608a730aa87a865db45a0d64340f"
+    },
+    {
+      "path": "system/lib64/libtimeinstate.so",
+      "bytes": 68880,
+      "sha256": "0a0c50b404df73f030a402bf147f34f3423e8b5aa6c7a92112be57a0df187751"
+    },
+    {
+      "path": "system/lib64/libtimestats_atoms_proto.so",
+      "bytes": 101688,
+      "sha256": "69c3ea4adfe743649cf6f90dfccca7cc48a914cd770e20b8a4ffbd1cd8eb24ab"
+    },
+    {
+      "path": "system/lib64/libtinyxml2.so",
+      "bytes": 150848,
+      "sha256": "58b25a270c6afa8a2014a7ef600b224753297213a10a823091525040ea38fd66"
+    },
+    {
+      "path": "system/lib64/libtracing_perfetto.so",
+      "bytes": 53064,
+      "sha256": "4248a86e30dbee6c56fc5f4ab3776d843e865e83891e0c8fb83b807736cdb36e"
+    },
+    {
+      "path": "system/lib64/libui.so",
+      "bytes": 444712,
+      "sha256": "c637d965731d6c69437e8d8278f626eb5645263d8ffd1556f8f278e5c6ac6f38"
+    },
+    {
+      "path": "system/lib64/libultrahdr.so",
+      "bytes": 316160,
+      "sha256": "3defdac8e068300d89e8219f5eb791263576cfa06f6453424a005f5d937de58a"
+    },
+    {
+      "path": "system/lib64/libunwindstack.so",
+      "bytes": 721600,
+      "sha256": "b190bd25c6fed06b8d08265946975992b288bdc2d4d17e0e49aedfe463c1e63b"
+    },
+    {
+      "path": "system/lib64/libusbhost.so",
+      "bytes": 35792,
+      "sha256": "6c2007dcb25f5367d76bd7df95869fecf1017da0566e39eb5be2eeaf3fad65ca"
+    },
+    {
+      "path": "system/lib64/libutils.so",
+      "bytes": 151968,
+      "sha256": "970656148387a6e3dce09bb9b2cf81285b8407299482d1a081a9bccbd0a2190c"
+    },
+    {
+      "path": "system/lib64/libvndksupport.so",
+      "bytes": 51352,
+      "sha256": "000809461fb2622747f4aa9120fc13d702d4c2a767fe410d1e648c9f9328209b"
+    },
+    {
+      "path": "system/lib64/libvulkan.so",
+      "bytes": 223672,
+      "sha256": "b3169488a663e2cbc395c95c8f3880abe6632e8942756e7548b59cbcdd2c3ae5"
+    },
+    {
+      "path": "system/lib64/libwilhelm.so",
+      "bytes": 307688,
+      "sha256": "91503cb3f5bd24526d69a7ca1434ec8f46a4d3f4cd1442cf3d0e886816bebf6f"
+    },
+    {
+      "path": "system/lib64/libxml2.so",
+      "bytes": 1175896,
+      "sha256": "8e99b1b98d30ece3fc16681350240d6708bcc4bf840bca03b998ff5bd56d38df"
+    },
+    {
+      "path": "system/lib64/libz.so",
+      "bytes": 117816,
+      "sha256": "073885a5ce7224246a9ea9a662356efac1c49f526f680056e40fe56077fccff0"
+    },
+    {
+      "path": "system/lib64/libziparchive.so",
+      "bytes": 119400,
+      "sha256": "119e6ea8768e686068e18b1063b8dcc6179b4f2d0682b10a5e5bd3a4d335d0a0"
+    },
+    {
+      "path": "system/lib64/mediametricsservice-aidl-cpp.so",
+      "bytes": 51984,
+      "sha256": "3bfff699be7c2873bd6ae9e5aa0c8b84c409fab31f1a79300625bc8adf0589b8"
+    },
+    {
+      "path": "system/lib64/packagemanager_aidl-cpp.so",
+      "bytes": 85296,
+      "sha256": "0bfb3e2a498226d28d32d7b06a315951126389aca11fd633b8bbb2454205720c"
+    },
+    {
+      "path": "system/lib64/server_configurable_flags.so",
+      "bytes": 36224,
+      "sha256": "38abc2bf36e705630f98042f5f38b4ddf87fc99a87cfab3b79bf59ddb4b90b6c"
+    },
+    {
+      "path": "system/lib64/shared-file-region-aidl-cpp.so",
+      "bytes": 35664,
+      "sha256": "52af37b3f0d0a466380058bbac3d22f306208f2fd72ba68e29dd64a85244f9d6"
+    },
+    {
+      "path": "system/lib64/spatializer-aidl-cpp.so",
+      "bytes": 118440,
+      "sha256": "915124bdad51a8a5ccb5fd6ed6d821af6db26b35b09f6d9f4d665fb922384a16"
+    },
+    {
+      "path": "vendor/bin/hw/android.hardware.health-service.example",
+      "bytes": 188496,
+      "sha256": "8ac161ba6fa18dddcf1eb8ea430cfe9f27f11b8ed5b391ad7a36cc868daa1b5d"
+    },
+    {
+      "path": "vendor/bin/hw/android.hardware.power-service.example",
+      "bytes": 69512,
+      "sha256": "7c010c040ccebf35a51b7e5a7f4892fb939a32a476097eeb8c25c35a348249f6"
+    },
+    {
+      "path": "vendor/etc/vintf/manifest/android.hardware.health-service.example.xml",
+      "bytes": 313,
+      "sha256": "78e33c340dbeddfdf0e38671ca781605d3cd8b64f8452c7572d48bcfb51750b1"
+    },
+    {
+      "path": "vendor/etc/vintf/manifest/power-default.xml",
+      "bytes": 284,
+      "sha256": "39b5f2d321aa18148aa56cae8f6a143e17fdb501d2659b14501380e7797d2bbc"
+    },
+    {
+      "path": "vendor/lib64/hw/android.hardware.graphics.allocator@2.0-impl.so",
+      "bytes": 36816,
+      "sha256": "d7c022d8c43ec0e7299fc1bd015fcea7ba69c27af220f5108f509fa5dbbd2dff"
+    },
+    {
+      "path": "vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl-2.1.so",
+      "bytes": 52464,
+      "sha256": "030865d2d0946045c8772fca2883c7ad754f295b94df832467b475986b9328d7"
+    },
+    {
+      "path": "vendor/lib64/hw/gralloc.redroid.so",
+      "bytes": 52232,
+      "sha256": "30d54a7158657927631a33449061f66af8cec03232355e6c9d24f25b97f434c8"
+    },
+    {
+      "path": "vendor/lib64/hw/hwcomposer.redroid.so",
+      "bytes": 48000,
+      "sha256": "697be23ea4d82c4b60084b50a7eacce6b71ee03c67fb5104a69bbe6f84ac675d"
+    },
+    {
+      "path": "vendor/lib64/hw/vulkan.pastel.so",
+      "bytes": 27192064,
+      "sha256": "87af54a17e3499abf55c5951dd233b9efc61c6e9dd371eda226fb4a0c069d23f"
+    },
+    {
+      "path": "vendor/lib64/libc++_shared.so",
+      "bytes": 1014416,
+      "sha256": "3fd7f30319c735d114d7be07b02e037277512321b50d52c916d1b02b9442303e"
+    },
+    {
+      "path": "vendor/lib64/libhwc2on1adapter.so",
+      "bytes": 152456,
+      "sha256": "707876ad132541861378d22199535810ea0de0cd53fe22bb7324be2f270e28a5"
+    }
+  ]
+}

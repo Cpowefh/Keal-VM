@@ -1,0 +1,392 @@
+{
+  "schema": 1,
+  "version": "20261206-guest-apps-v1",
+  "scope": "original immutable APK files only; original PMS parsing required; no installed/ready claims; WebView omitted",
+  "files": [
+    {
+      "path": "apex/com.android.permission/priv-app/PermissionController@BP1A.250505.005.D1/PermissionController.apk",
+      "bytes": 24197196,
+      "sha256": "37ad5d033b59686b5a620ebcb2963fd8a9e1e40f37e231c1f6aeb6486ff327e8"
+    },
+    {
+      "path": "apex/com.android.permission/priv-app/SafetyCenterResources@BP1A.250505.005.D1/SafetyCenterResources.apk",
+      "bytes": 673575,
+      "sha256": "ae62391bc656e0262c91577c620e1a65232b304e480831f0a55b6901a8fa1967"
+    },
+    {
+      "path": "system/app/BasicDreams/BasicDreams.apk",
+      "bytes": 189578,
+      "sha256": "65b4f89226013b20a9ac9bf636adb8db1d6c83da22ea8179ea45367e5616cf9a"
+    },
+    {
+      "path": "system/app/BluetoothMidiService/BluetoothMidiService.apk",
+      "bytes": 29086,
+      "sha256": "2fb39ecd18ca357cfd89a451d2aafe634d3e8cc1bd6fa32abe33e3f83bca91d5"
+    },
+    {
+      "path": "system/app/BookmarkProvider/BookmarkProvider.apk",
+      "bytes": 25328,
+      "sha256": "c299a66f149cd1984877b787f0afe78b528677ea47d26d4f5aeed4275c9ab053"
+    },
+    {
+      "path": "system/app/CameraExtensionsProxy/CameraExtensionsProxy.apk",
+      "bytes": 61854,
+      "sha256": "cca07bb905ac691d690046a016dfc284467b118fddbc2885f5de6e7918d4f42f"
+    },
+    {
+      "path": "system/app/CaptivePortalLogin/CaptivePortalLogin.apk",
+      "bytes": 659861,
+      "sha256": "812322bfe231cbc8b7b94c2675cbe93cfd13d981be11afcf718267690d4594b9"
+    },
+    {
+      "path": "system/app/CertInstaller/CertInstaller.apk",
+      "bytes": 603118,
+      "sha256": "f7d6bd2b2867d3e431e9495c75cb1596766863f9a071a86146b20ca0dedd4242"
+    },
+    {
+      "path": "system/app/CompanionDeviceManager/CompanionDeviceManager.apk",
+      "bytes": 1365363,
+      "sha256": "ebe9a558ef19380c114a520b1b6c1c48a77b980573f5cbdf99e09d90869c736b"
+    },
+    {
+      "path": "system/app/EasterEgg/EasterEgg.apk",
+      "bytes": 2139850,
+      "sha256": "e462c0418aa1b9e01e3910146fe335361967c656cbb2d9ca6e578bd504ed49c7"
+    },
+    {
+      "path": "system/app/ExtShared/ExtShared.apk",
+      "bytes": 12702,
+      "sha256": "5905f9755d47edf4b91f6a8d71bc2912d3bb64351a8bd772aacf86b749edbe9c"
+    },
+    {
+      "path": "system/app/HTMLViewer/HTMLViewer.apk",
+      "bytes": 234009,
+      "sha256": "52644f82cb7db8a8ff6a283fe1584769dc0c36ef009a5716bb51b6e1adf506ff"
+    },
+    {
+      "path": "system/app/KeyChain/KeyChain.apk",
+      "bytes": 3920936,
+      "sha256": "4f81171f70d3e4cb56abe378b2d7fdb7b8d61bbea28d9786f70caaba4a85a2de"
+    },
+    {
+      "path": "system/app/PacProcessor/PacProcessor.apk",
+      "bytes": 16798,
+      "sha256": "52c1ac7439ddf5965eba9f52d87dc67a43190ea3cc8da640c31d4867bfcd74d8"
+    },
+    {
+      "path": "system/app/PrintRecommendationService/PrintRecommendationService.apk",
+      "bytes": 246234,
+      "sha256": "263ba26ae3cfebc1d1dca35632423e205823f8b5c8fa92b83e0af6b25aa41cc9"
+    },
+    {
+      "path": "system/app/PrintSpooler/PrintSpooler.apk",
+      "bytes": 980235,
+      "sha256": "f6a38e1eb95f96bb08c27468494180ff6b7dc4da5a6df62cfb46198ad8ded9e4"
+    },
+    {
+      "path": "system/app/SecureElement/SecureElement.apk",
+      "bytes": 127390,
+      "sha256": "d467072b2dbbc68de99d4aff3ed607ef8287129ce75fcacfce00aed400f52f26"
+    },
+    {
+      "path": "system/app/SimAppDialog/SimAppDialog.apk",
+      "bytes": 442765,
+      "sha256": "30b19ac6693deccb955d5f520a3277fe25b98bfb0380f653c0911d4015590149"
+    },
+    {
+      "path": "system/app/Traceur/Traceur.apk",
+      "bytes": 6409104,
+      "sha256": "6806d4c354f940b2f7f9c0ea8992e77b16a5b02d8bf4115d8d30e48298cfc082"
+    },
+    {
+      "path": "system/app/WallpaperBackup/WallpaperBackup.apk",
+      "bytes": 29086,
+      "sha256": "4e0237bdb4d244809f612bdca5927b9345c01c39781499a1bc661194666aa8f6"
+    },
+    {
+      "path": "system/priv-app/BackupRestoreConfirmation/BackupRestoreConfirmation.apk",
+      "bytes": 447018,
+      "sha256": "0c82d50968e53036269dcdde09f53bbcde8dde1f920c9ca5f3efbfad983ba5ed"
+    },
+    {
+      "path": "system/priv-app/BlockedNumberProvider/BlockedNumberProvider.apk",
+      "bytes": 49566,
+      "sha256": "4f993fa77f4333c11971b181b81bc159f55337f15aee0840cf8d2a6d0a7f8723"
+    },
+    {
+      "path": "system/priv-app/BuiltInPrintService/BuiltInPrintService.apk",
+      "bytes": 693620,
+      "sha256": "ec4cca677a083519629875b0526d1820df0e8d113166e7076bc37464887b272e"
+    },
+    {
+      "path": "system/priv-app/CalendarProvider/CalendarProvider.apk",
+      "bytes": 344998,
+      "sha256": "f455b049086357bb2454e647bbd40d607368a223a8b3fbf4243fcc6e1f3ec9ca"
+    },
+    {
+      "path": "system/priv-app/ContactsProvider/ContactsProvider.apk",
+      "bytes": 824941,
+      "sha256": "f191f0b5848b49df77191df9edfa5022ac729dd72901a23c093398f95f2c7882"
+    },
+    {
+      "path": "system/priv-app/CredentialManager/CredentialManager.apk",
+      "bytes": 6127917,
+      "sha256": "9fd7a7ff2c93917eca0c67befec9a84d123c07be13a156954ee76bff8c2967ad"
+    },
+    {
+      "path": "system/priv-app/DeviceAsWebcam/DeviceAsWebcam.apk",
+      "bytes": 2316538,
+      "sha256": "09953040dccb57ba2dd8013d2d1cfe476c2c8c29a589b2783e546967378fb303"
+    },
+    {
+      "path": "system/priv-app/DeviceDiagnostics/DeviceDiagnostics.apk",
+      "bytes": 14811024,
+      "sha256": "8b35d2f684f8dd9756d397c192c5b9aa69aa60c291f39ed54472aae1d867d615"
+    },
+    {
+      "path": "system/priv-app/DocumentsUI/DocumentsUI.apk",
+      "bytes": 6719592,
+      "sha256": "69fd4a800bfa90eeb4f1c2ae55502b4e0478abd5e112d952361d402c153efe42"
+    },
+    {
+      "path": "system/priv-app/DownloadProvider/DownloadProvider.apk",
+      "bytes": 541979,
+      "sha256": "ff80672ae6024cbf3a380ac631d8fa870c7e38e45e14c07a1483ef7c267f45ff"
+    },
+    {
+      "path": "system/priv-app/DownloadProviderUi/DownloadProviderUi.apk",
+      "bytes": 254856,
+      "sha256": "cfd39a8621febf9f874854d50e4bb4d035f5f4a7929b0cf2b7e24d95f7cb3ed5"
+    },
+    {
+      "path": "system/priv-app/DynamicSystemInstallationService/DynamicSystemInstallationService.apk",
+      "bytes": 152059,
+      "sha256": "40df0076ef4b8ca85d05adcd4fd57e73b29a4fd2865182dec811f125e4cb4f84"
+    },
+    {
+      "path": "system/priv-app/E2eeContactKeysProvider/E2eeContactKeysProvider.apk",
+      "bytes": 33593,
+      "sha256": "aa8d83a55b2b2b0ade9001290b0f16e78a4a687484834a7529c15497de3d4318"
+    },
+    {
+      "path": "system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk",
+      "bytes": 61854,
+      "sha256": "304565e91be2d64a168f2ffa4d47f0ef9dde58a7e0e2525e25d3c76d3642b433"
+    },
+    {
+      "path": "system/priv-app/FusedLocation/FusedLocation.apk",
+      "bytes": 33182,
+      "sha256": "0bff62f50967742a2d4576bddca2f0cb89a7325e6f9fa5b2c31b147ba8ee440b"
+    },
+    {
+      "path": "system/priv-app/InputDevices/InputDevices.apk",
+      "bytes": 307991,
+      "sha256": "ed99634dc84d73abba441153b892ac5d474c8f22850812a951584120f4808a9a"
+    },
+    {
+      "path": "system/priv-app/IntentResolver/IntentResolver.apk",
+      "bytes": 3644868,
+      "sha256": "fef8c943a59a1ab3e1336388ba9ecdac628599f1266b6bc687c84c34b299c447"
+    },
+    {
+      "path": "system/priv-app/LiveWallpapersPicker/LiveWallpapersPicker.apk",
+      "bytes": 4403324,
+      "sha256": "c5dd648cc0d0241c581caf0e6e1089e87654bbfec1eefec6a127697d5fa794e2"
+    },
+    {
+      "path": "system/priv-app/LocalTransport/LocalTransport.apk",
+      "bytes": 24990,
+      "sha256": "6028ef75c9fcfa574f4b9ff97d4aaa98df53874c2d0f08511c618f2ad741e7ff"
+    },
+    {
+      "path": "system/priv-app/ManagedProvisioning/ManagedProvisioning.apk",
+      "bytes": 6166753,
+      "sha256": "e5c344bb5fb55bcd59a67b378afd6fe941343b9d6b49080bfb2fa88df6629e79"
+    },
+    {
+      "path": "system/priv-app/MediaProviderLegacy/MediaProviderLegacy.apk",
+      "bytes": 1021314,
+      "sha256": "aaed553196a3f649da9168b6517f18cda565ce472b440acc6d8efd50c0b6c117"
+    },
+    {
+      "path": "system/priv-app/MmsService/MmsService.apk",
+      "bytes": 296513,
+      "sha256": "fadcaaa05a4bee0dda59fdb9518790ef3dec4d427d42861f0269e876a65bfe3b"
+    },
+    {
+      "path": "system/priv-app/MtpService/MtpService.apk",
+      "bytes": 1251702,
+      "sha256": "1125edd48cf1084b3f7e5f31ab14caf1d15ef10373c2415e2a576b2f968e78ce"
+    },
+    {
+      "path": "system/priv-app/MusicFX/MusicFX.apk",
+      "bytes": 366298,
+      "sha256": "2e39319f1a4992dcb569fea3f7a84d8d2ebe97d5210542704fb2ee8f89552852"
+    },
+    {
+      "path": "system/priv-app/NetworkStack/NetworkStack.apk",
+      "bytes": 1451803,
+      "sha256": "9dcc689f1e500b3af052db953a0ee9477582e3e9bec1ae519a6fda2e9c5773fb"
+    },
+    {
+      "path": "system/priv-app/PackageInstaller/PackageInstaller.apk",
+      "bytes": 3637152,
+      "sha256": "e4b10f607c68d0919e61b40ea7db34865462e59f18c7ecb90c707aa13cb524d0"
+    },
+    {
+      "path": "system/priv-app/ProxyHandler/ProxyHandler.apk",
+      "bytes": 20894,
+      "sha256": "3d15bf60509a7eb14ad9903fcc0e8c294688ae9d65092a914a782e70b9e3f6f7"
+    },
+    {
+      "path": "system/priv-app/SettingsProvider/SettingsProvider.apk",
+      "bytes": 577844,
+      "sha256": "d9f8d42c9c09cf77eaf05d7cfe75d5e14c498d1fe656b43ae3a75e6556c86dd4"
+    },
+    {
+      "path": "system/priv-app/SharedStorageBackup/SharedStorageBackup.apk",
+      "bytes": 16798,
+      "sha256": "5408d4c22b807f0986aa1dde6ee3a29bf6f1cb60da6c62518fa73f76e8726823"
+    },
+    {
+      "path": "system/priv-app/Shell/Shell.apk",
+      "bytes": 533893,
+      "sha256": "28b63528056148be8af21f4f40f44d085d6bac144d71210464279e993c98dbb1"
+    },
+    {
+      "path": "system/priv-app/SoundPicker/SoundPicker.apk",
+      "bytes": 1177703,
+      "sha256": "1a3c2d4e0d16843324f4b7b4971a2033c7996b34d87cb4f52ffe6303fb71e1af"
+    },
+    {
+      "path": "system/priv-app/StatementService/StatementService.apk",
+      "bytes": 2023252,
+      "sha256": "ec2d8e38f78bb3fae728aae241ca95db42f0e1f4b7e744b1171f0b5b153040d7"
+    },
+    {
+      "path": "system/priv-app/TeleService/TeleService.apk",
+      "bytes": 9768068,
+      "sha256": "060699042468b908f675063c3187889637ff4f78378dd272b616533143d50c83"
+    },
+    {
+      "path": "system/priv-app/Telecom/Telecom.apk",
+      "bytes": 2177726,
+      "sha256": "b85b8a85fe0fedb1f848f7a54fc6d51abc4170a077e88ec029e53e50211c83ca"
+    },
+    {
+      "path": "system/priv-app/TelephonyProvider/TelephonyProvider.apk",
+      "bytes": 463854,
+      "sha256": "037402fa1bf98e98a515ffb2577cd2d595cdaa5f97e7350fcf0306c946c26353"
+    },
+    {
+      "path": "system/priv-app/UserDictionaryProvider/UserDictionaryProvider.apk",
+      "bytes": 37278,
+      "sha256": "f896be726fec80be45e8a3dfd79987670c3b7025add7b4b380bcd7f7cf5ff3d8"
+    },
+    {
+      "path": "system/priv-app/VpnDialogs/VpnDialogs.apk",
+      "bytes": 176836,
+      "sha256": "006d217284b2e3c139da03fdb3c2d003df8497dd34b8180347a21ca2ba099d4b"
+    },
+    {
+      "path": "system/product/app/Browser2/Browser2.apk",
+      "bytes": 75164,
+      "sha256": "d212a1a415759df98092ad72d9f463826f56ab8e69b2c60858362a8a1c3776e0"
+    },
+    {
+      "path": "system/product/app/Calendar/Calendar.apk",
+      "bytes": 2602032,
+      "sha256": "6c4893436816a0de742a73c77d551a19f0cd892c2fb7fd766d340fdeec2b6045"
+    },
+    {
+      "path": "system/product/app/Camera2/Camera2.apk",
+      "bytes": 7773923,
+      "sha256": "9270da2bf98253d1ac4feb19d487d62976779cb87202acf821d81838adcf1bcc"
+    },
+    {
+      "path": "system/product/app/DeskClock/DeskClock.apk",
+      "bytes": 7651435,
+      "sha256": "2b1801c8883d63b0dfcc78375ede3a65b2b321028d0296b353e85d33a8113dba"
+    },
+    {
+      "path": "system/product/app/Gallery2/Gallery2.apk",
+      "bytes": 7438865,
+      "sha256": "4eb8ff5da77f1f2591c8d464191adfae413b7c248c08dc1403a97c7f9fe35228"
+    },
+    {
+      "path": "system/product/app/LatinIME/LatinIME.apk",
+      "bytes": 19392675,
+      "sha256": "89d2a82f83f7b6f85579691785714e01d6d33f12f512b2170f1a42ae4a7add7f"
+    },
+    {
+      "path": "system/product/app/ModuleMetadata/ModuleMetadata.apk",
+      "bytes": 12711,
+      "sha256": "38bfea35cd2926085ddcd94505318a1a61f8f137fc6a84c09acdcd0d3c197c49"
+    },
+    {
+      "path": "system/product/app/Music/Music.apk",
+      "bytes": 788310,
+      "sha256": "77284ea1d20394952b981f8ce70a86895ce11e9cbfa54ecd90bc0156ffe70ec3"
+    },
+    {
+      "path": "system/product/app/PhotoTable/PhotoTable.apk",
+      "bytes": 530888,
+      "sha256": "a17dee22ac138b15c0607bffc3f4cd5fa2e7c4dae3da5ceaa8ee91540db8bf74"
+    },
+    {
+      "path": "system/product/app/QuickSearchBox/QuickSearchBox.apk",
+      "bytes": 799565,
+      "sha256": "612fed9c830308b150eda5e2700cf2eaa2e6b7687b79f7bee50d7c21e5b19fae"
+    },
+    {
+      "path": "system/product/priv-app/Contacts/Contacts.apk",
+      "bytes": 11937929,
+      "sha256": "5a06e9086699d250800580ae5d002cab51336c0fa39cc44e266ae74129f4f81b"
+    },
+    {
+      "path": "system/product/priv-app/SettingsIntelligence/SettingsIntelligence.apk",
+      "bytes": 2843235,
+      "sha256": "c3217e766a815a81b57e4c01a49df5ca3fbd15e4309e15dac0397a621a1e8b80"
+    },
+    {
+      "path": "system/system_ext/app/AccessibilityMenu/AccessibilityMenu.apk",
+      "bytes": 2761924,
+      "sha256": "7c1f62881c23659c24033a7ef2b471513cd801124ec0b8e5ea9fcf2478e30991"
+    },
+    {
+      "path": "system/system_ext/app/WAPPushManager/WAPPushManager.apk",
+      "bytes": 16798,
+      "sha256": "fe61db99adb04abd6a67cb7313d381eefcf26f6ac756a68335a092ac2cc52a87"
+    },
+    {
+      "path": "system/system_ext/priv-app/Launcher3QuickStep/Launcher3QuickStep.apk",
+      "bytes": 13075422,
+      "sha256": "9a3ecea66be0821adbd65140e8b1618183273f27d20019fed83f5d0c7790180f"
+    },
+    {
+      "path": "system/system_ext/priv-app/Provision/Provision.apk",
+      "bytes": 20894,
+      "sha256": "2332847ac57000fb67542c53d8461fe295c731d04ed762c3a52d6f7313ce0687"
+    },
+    {
+      "path": "system/system_ext/priv-app/Settings/Settings.apk",
+      "bytes": 79786950,
+      "sha256": "2f118e1057b08c86e6c85d357e4997c1e17e73cee29d712cce56865dbed2794e"
+    },
+    {
+      "path": "system/system_ext/priv-app/StorageManager/StorageManager.apk",
+      "bytes": 11566466,
+      "sha256": "6af5a2a0700c7214df4828aca7dbf8fd0c005b067c78ada700b5adf18314a39e"
+    },
+    {
+      "path": "system/system_ext/priv-app/SystemUI/SystemUI.apk",
+      "bytes": 35532638,
+      "sha256": "e88606653c8588d22c82c328a53c00b8fef9af0e78de6be6bd9507d2a671ee74"
+    },
+    {
+      "path": "system/system_ext/priv-app/WallpaperCropper/WallpaperCropper.apk",
+      "bytes": 123746,
+      "sha256": "c5401c630ca9fa8b92bb603350943df5661e0f8d312ca13a34238b34b45a3f41"
+    }
+  ]
+}
