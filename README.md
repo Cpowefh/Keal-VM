@@ -2,8 +2,8 @@
 
 [简体中文](readme.md) · [English](README.en.md)
 
-Keal-VM 是一个在 Termux 中以普通 Android App 权限运行原版 Android 15 系统
-的虚拟机实验项目。安卓客户端是 Kotlin + Miuix 界面，
+Keal-VM 是一个独立运行的 Android 应用，以普通 App 权限运行原版 Android 15 系统
+的虚拟机实验项目（不依赖 Termux 或 Root）。Termux 仅用于开发与构建。安卓客户端是 Kotlin + Miuix 界面，
 `guest-bootstrap/` 是基于 Android/Linux 源码构建的客体初始化程序，
 `host-app/src/main/cpp/` 负责客体流、显示、IPC 与安装服务。
 
@@ -46,7 +46,7 @@ APK 已用 v3 签名并做 16 KiB 对齐：`keal.vm.preview`、versionCode 1、
 
 ## 快速安装
 
-1. 下载 APK 与 `.sha256`，在 Termux 中执行 `sha256sum -c Keal-Vm-0.0.1-Preview-full.apk.sha256`。
+1. 下载 APK 与 `.sha256`，使用任意终端（如 Termux）执行 `sha256sum -c Keal-Vm-0.0.1-Preview-full.apk.sha256`。
 2. 安装 APK（约 700 MiB，需要足够存储空间）。
 3. 打开 `Keal-Vm` 启动客体。
 

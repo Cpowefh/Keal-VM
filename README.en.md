@@ -2,8 +2,9 @@
 
 [English](README.en.md) · [简体中文](readme.md)
 
-Keal-VM is an experimental virtual machine that runs an unmodified Android 15
-system inside Termux with ordinary Android app permissions. The Android client
+Keal-VM is an experimental virtual machine delivered as a standalone Android app
+that runs an unmodified Android 15 system with ordinary app permissions
+(no Termux or root required); Termux is only used for development and building. The Android client
 is built with Kotlin and Miuix, `guest-bootstrap/` initialises the guest from
 Android/Linux sources, and `host-app/src/main/cpp/` implements the guest stream,
 display, IPC and installation services.
@@ -51,7 +52,7 @@ not in the repository or release.
 ## Quick install
 
 1. Download the APK and its `.sha256`, then run
-   `sha256sum -c Keal-Vm-0.0.1-Preview-full.apk.sha256` in Termux.
+   `sha256sum -c Keal-Vm-0.0.1-Preview-full.apk.sha256` in any terminal (e.g. Termux).
 2. Install the APK (~700 MiB; ensure enough storage).
 3. Open `Keal-Vm` to start the guest.
 
