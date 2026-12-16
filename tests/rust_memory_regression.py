@@ -53,7 +53,7 @@ try:
  target.unlink();assert publish_code()==0 and not source.exists() and target.read_bytes()==b'source'
  assert publish_code()==errno.ENOENT
  results['publish_noreplace_existing_absent_missing']=True
- run('host-link',[*flags(),'-fPIC','-shared','-Wl,--no-undefined',CPP/'vm_boot.c',CPP/'vm_display.c',CPP/'vm_boot_unpack.c',CPP/'vm_atomic_publish.c',HOST,'-landroid',Z,'-o',N/'libkeal_vm.so'])
+ run('host-link',[*flags(),'-fPIC','-shared','-Wl,--no-undefined',CPP/'vm_boot.c',CPP/'vm_display.c',CPP/'vm_boot_unpack.c',CPP/'vm_atomic_publish.c',HOST,'-landroid','-lEGL',Z,'-o',N/'libkeal_vm.so'])
  guest_sources=['guest_boot_shim.c','guest_graphics_compat.c','guest_redroid_stream.c','guest_composer_aidl.c','guest_ashmem_compat.c','guest_property_store.c','private_binder_client.c','guest_property_context.c','guest_property_client.c']
  run('guest-link',[*flags(),'-fPIC','-shared','-Wl,--no-undefined',*[CPP/x for x in guest_sources],GUEST,'-ldl','-lbinder_ndk','-o',N/'libguestboot.so'])
  dependencies={}

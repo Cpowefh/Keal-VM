@@ -7,6 +7,7 @@
 #ifndef KEAL_VM_HEADLESS_DISPLAY_TEST
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
+#include <EGL/egl.h>
 #else
 /* Test-only CPU receiver: deliberately CANNOT claim host Surface posts. */
 typedef void ANativeWindow;
@@ -38,6 +39,39 @@ static unsigned char *latest;
 static uint32_t latest_width,latest_height;
 static uint64_t received,posted,rejected,latest_sequence,frame_generation;
 static FILE *journal;
+static uint64_t gles_posts,gles_redraws,gles_failures,last_gl_sequence;
+/* The EGL window is owned by the caller's render thread. Never hold display_lock
+ * over a BufferQueue operation. Count one successful post per new GL sequence;
+ * resize/recreation swaps are real but tracked separately. */
+JNIEXPORT jint JNICALL Java_keal_vm_GuestRuntime_nativeSwapGuestFrame(JNIEnv *env,jobject self,jlong sequence,jlong generation){
+ (void)env;(void)self;
+#ifdef KEAL_VM_HEADLESS_DISPLAY_TEST
+ (void)sequence;(void)generation;return -ENOTSUP;
+#else
+ pthread_mutex_lock(&display_lock);
+ int current=running&&!stopping&&latest&&generation>0&&(uint64_t)generation==frame_generation&&
+             sequence>0&&(uint64_t)sequence<=latest_sequence&&(uint64_t)sequence>=last_gl_sequence;
+ pthread_mutex_unlock(&display_lock);
+ if(!current)return 0;
+ EGLDisplay d=eglGetCurrentDisplay();EGLSurface w=eglGetCurrentSurface(EGL_DRAW);
+ int error=0;
+ if(d==EGL_NO_DISPLAY||w==EGL_NO_SURFACE)error=EGL_BAD_SURFACE;
+ else if(!eglSwapBuffers(d,w)){error=eglGetError();if(error==EGL_SUCCESS)error=EGL_BAD_SURFACE;}
+ pthread_mutex_lock(&display_lock);
+ int result=0;
+ if(running&&!stopping&&frame_generation==(uint64_t)generation){
+  if(error){
+   gles_failures++;result=-error;
+   if(journal)fprintf(journal,"HOST_GLES_SWAP_FAILED sequence=%lld egl_error=0x%x desktop_verified=no\n",(long long)sequence,error);
+  }else if((uint64_t)sequence>last_gl_sequence){
+   last_gl_sequence=(uint64_t)sequence;gles_posts++;result=1;
+   if(journal&&(gles_posts<=3||gles_posts%120==0))fprintf(journal,"HOST_GLES_WINDOW_SWAP sequence=%lld generation=%lld GLES_posts=%llu Surface_posts=%llu host_scanout_verified=no desktop_verified=no\n",(long long)sequence,(long long)generation,(unsigned long long)gles_posts,(unsigned long long)(posted+gles_posts));
+  }else gles_redraws++;
+  if(journal&&(error||gles_posts<=3||gles_posts%120==0))fflush(journal);
+ }
+ pthread_mutex_unlock(&display_lock);return result;
+#endif
+}
 static int draw_frame(ANativeWindow *target,const unsigned char *pixels,uint32_t width,uint32_t height){
  if(!target||!pixels)return ENODEV;
 #ifndef KEAL_VM_HEADLESS_DISPLAY_TEST
@@ -81,9 +115,10 @@ static int receive_frame(int fd){
  else {free(latest);latest=pixels;pixels=NULL;latest_width=frame.width;latest_height=frame.height;received++;latest_sequence=received;target=window;if(target)ANativeWindow_acquire(target);}
  pthread_mutex_unlock(&display_lock);
  /* UI attach/detach is never blocked behind BufferQueue lock/dequeue. */
- int draw=error?error:draw_frame(target,latest,frame.width,frame.height);if(target)ANativeWindow_release(target);
- pthread_mutex_lock(&display_lock);if(!error&&!draw)posted++;
- if(!error&&journal&&(received<=3||received%120==0))fprintf(journal,"HOST_DISPLAY_FRAME sequence=%llu width=%u height=%u CPU_copy=yes received=%llu Surface_posts=%llu draw_status=%d desktop_verified=no\n",(unsigned long long)frame.sequence,frame.width,frame.height,(unsigned long long)received,(unsigned long long)posted,draw);
+ int cpu_target=target!=NULL;
+ int draw=error?error:cpu_target?draw_frame(target,latest,frame.width,frame.height):0;if(target)ANativeWindow_release(target);
+ pthread_mutex_lock(&display_lock);if(!error&&cpu_target&&!draw)posted++;
+ if(!error&&journal&&(received<=3||received%120==0))fprintf(journal,"HOST_DISPLAY_FRAME sequence=%llu width=%u height=%u CPU_copy=yes received=%llu Surface_posts=%llu CPU_posts=%llu GLES_posts=%llu CPU_target=%s CPU_draw_status=%d desktop_verified=no\n",(unsigned long long)frame.sequence,frame.width,frame.height,(unsigned long long)received,(unsigned long long)(posted+gles_posts),(unsigned long long)posted,(unsigned long long)gles_posts,cpu_target?"attached":"absent",draw);
  if(journal)fflush(journal);pthread_mutex_unlock(&display_lock);free(pixels);
  /* ack means frame bytes copied, NOT desktop ready or actual panel scanout. */
  int32_t ack=error;ssize_t sent;do{sent=send(fd,&ack,sizeof(ack),MSG_NOSIGNAL);}while(sent<0&&errno==EINTR&&!stopping);
@@ -109,15 +144,15 @@ int vm_display_start(const char *name,const char *token,const char *logs){
  struct sockaddr_un a={.sun_family=AF_UNIX};a.sun_path[0]=0;memcpy(a.sun_path+1,name,strlen(name));
  if(bind(fd,(struct sockaddr*)&a,(socklen_t)(offsetof(struct sockaddr_un,sun_path)+1+strlen(name)))||listen(fd,2)){int e=errno;close(fd);pthread_mutex_unlock(&display_lock);errno=e;return -1;}
  char path[4096];snprintf(path,sizeof(path),"%s/display_bridge.log",logs);journal=fopen(path,"wx");if(!journal){close(fd);pthread_mutex_unlock(&display_lock);return -1;}
- free(latest);latest=NULL;latest_width=latest_height=0;received=posted=rejected=latest_sequence=0;frame_generation++;memcpy(expected_token,token,32);listener=fd;stopping=0;running=1;
+ free(latest);latest=NULL;latest_width=latest_height=0;received=posted=rejected=latest_sequence=0;gles_posts=gles_redraws=gles_failures=last_gl_sequence=0;frame_generation++;memcpy(expected_token,token,32);listener=fd;stopping=0;running=1;
  int e=pthread_create(&reader,NULL,read_loop,NULL);if(e){running=0;close(fd);listener=-1;fclose(journal);journal=NULL;pthread_mutex_unlock(&display_lock);errno=e;return -1;}
  fprintf(journal,"HOST_DISPLAY_LISTEN real_uid=%u peer_uid_and_session_token_required=yes no_guest_Binder_on_host=yes desktop_verified=no\n",getuid());fflush(journal);pthread_mutex_unlock(&display_lock);return 0;
 }
 void vm_display_stop(void){
  pthread_mutex_lock(&display_lock);if(!running){pthread_mutex_unlock(&display_lock);return;}stopping=1;if(connection>=0)shutdown(connection,SHUT_RDWR);pthread_mutex_unlock(&display_lock);
- pthread_join(reader,NULL);pthread_mutex_lock(&display_lock);close(listener);listener=-1;running=0;if(journal){fprintf(journal,"HOST_DISPLAY_CLOSED received=%llu Surface_posts=%llu rejected=%llu desktop_verified=no\n",(unsigned long long)received,(unsigned long long)posted,(unsigned long long)rejected);fclose(journal);journal=NULL;}pthread_mutex_unlock(&display_lock);
+ pthread_join(reader,NULL);pthread_mutex_lock(&display_lock);close(listener);listener=-1;running=0;if(journal){fprintf(journal,"HOST_DISPLAY_CLOSED received=%llu Surface_posts=%llu rejected=%llu CPU_posts=%llu GLES_posts=%llu GLES_redraws=%llu GLES_swap_failures=%llu host_scanout_verified=no desktop_verified=no\n",(unsigned long long)received,(unsigned long long)(posted+gles_posts),(unsigned long long)rejected,(unsigned long long)posted,(unsigned long long)gles_posts,(unsigned long long)gles_redraws,(unsigned long long)gles_failures);fclose(journal);journal=NULL;}pthread_mutex_unlock(&display_lock);
 }
-void vm_display_report(char *out,size_t cap){pthread_mutex_lock(&display_lock);snprintf(out,cap,"真实客体帧=%llu · Surface提交=%llu · 拒绝=%llu · %ux%u · 桌面未验证",(unsigned long long)received,(unsigned long long)posted,(unsigned long long)rejected,latest_width,latest_height);pthread_mutex_unlock(&display_lock);}
+void vm_display_report(char *out,size_t cap){pthread_mutex_lock(&display_lock);snprintf(out,cap,"真实客体帧=%llu · Surface提交=%llu（CPU %llu / GLES %llu） · 拒绝=%llu · %ux%u · 桌面未验证",(unsigned long long)received,(unsigned long long)(posted+gles_posts),(unsigned long long)posted,(unsigned long long)gles_posts,(unsigned long long)rejected,latest_width,latest_height);pthread_mutex_unlock(&display_lock);}
 JNIEXPORT void JNICALL Java_keal_vm_GuestRuntime_nativeSetDisplaySurface(JNIEnv *env,jobject self,jobject surface){
  (void)self;
 #ifndef KEAL_VM_HEADLESS_DISPLAY_TEST

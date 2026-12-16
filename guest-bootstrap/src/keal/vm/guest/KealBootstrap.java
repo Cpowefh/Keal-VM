@@ -13,7 +13,7 @@ import java.security.MessageDigest;
 import java.util.*;
 import org.json.*;
 
-/** Original Keal-VM bootstrap. Real Binder metadata service, then REAL SystemServer.
+/** Original KealVM bootstrap. Real Binder metadata service, then REAL SystemServer.
  * It is not apexd's privileged mount/update daemon and never claims those operations. */
 public final class KealBootstrap {
     private static ApexCatalog service;
@@ -21,7 +21,7 @@ public final class KealBootstrap {
     private static void requirePrivateBinderTransport(String phase) throws IOException {
         int error=nativePrivateBinderStatus();
         if(error!=0){
-            System.err.println("VERSE_PRIVATE_TRANSPORT_UNHEALTHY phase="+phase+" errno="+error+" existing_clients_unchanged=yes automatic_reconnect=no host_binder=no");System.err.flush();
+            System.err.println("KealVM_PRIVATE_TRANSPORT_UNHEALTHY phase="+phase+" errno="+error+" existing_clients_unchanged=yes automatic_reconnect=no host_binder=no");System.err.flush();
             throw new IOException("Private Binder transport unavailable before "+phase+": errno="+error);
         }
     }
@@ -33,7 +33,7 @@ public final class KealBootstrap {
         // JNI lookup. No original framework/native implementation is replaced.
         System.load(library.getCanonicalPath());
         requirePrivateBinderTransport("bootstrap_observer_attach");
-        System.err.println("VERSE_PRIVATE_TRANSPORT_OBSERVER_ATTACHED actual_control_and_current_thread_FD_checked=yes original_guest_ELFs_unchanged=yes");System.err.flush();
+        System.err.println("KealVM_PRIVATE_TRANSPORT_OBSERVER_ATTACHED actual_control_and_current_thread_FD_checked=yes original_guest_ELFs_unchanged=yes");System.err.flush();
     }
 
     private static File child(File root,String relative) throws IOException {
@@ -113,20 +113,20 @@ public final class KealBootstrap {
             if(code==IBinder.INTERFACE_TRANSACTION){if(reply!=null)reply.writeString(DESCRIPTOR);return true;}
             String method=transactions.get(code);if(method==null)return super.onTransact(code,data,reply,flags);
             data.enforceInterface(DESCRIPTOR);
-            if(reply==null){System.err.println("VERSE_APEX_REJECTED_ONEWAY method="+method);return false;}
+            if(reply==null){System.err.println("KealVM_APEX_REJECTED_ONEWAY method="+method);return false;}
             try {
                 if(method.equals("getActivePackages")||method.equals("getAllPackages")){
                     data.enforceNoDataAvail();boolean activeOnly=method.equals("getActivePackages");Parcelable[] values=array(activeOnly);reply.writeNoException();reply.writeTypedArray(values,Parcelable.PARCELABLE_WRITE_RETURN_VALUE);
-                    System.err.println("VERSE_APEX_QUERY method="+method+" count="+values.length);System.err.flush();return true;
+                    System.err.println("KealVM_APEX_QUERY method="+method+" count="+values.length);System.err.flush();return true;
                 }
                 if(method.equals("getActivePackage")){
                     String query=data.readString();data.enforceNoDataAvail();Parcelable found=null;for(Module module:modules)if(module.active&&(module.name.equals(query)||module.packageName.equals(query))){found=module.info;break;}
                     reply.writeNoException();reply.writeTypedObject(found,Parcelable.PARCELABLE_WRITE_RETURN_VALUE);
-                    System.err.println("VERSE_APEX_QUERY method=getActivePackage found="+(found!=null));System.err.flush();return true;
+                    System.err.println("KealVM_APEX_QUERY method=getActivePackage found="+(found!=null));System.err.flush();return true;
                 }
                 // Do not fabricate install/update/mount/session/reboot success,
                 // a package inventory for staged state, or empty pending sessions.
-                reply.writeException(new UnsupportedOperationException("Keal-VM factory APEX catalog only; operation not implemented: "+method));return true;
+                reply.writeException(new UnsupportedOperationException("KealVM factory APEX catalog only; operation not implemented: "+method));return true;
             }catch(RuntimeException error){reply.setDataSize(0);reply.setDataPosition(0);reply.writeException(error);return true;}
         }
     }
@@ -170,7 +170,7 @@ public final class KealBootstrap {
             String permission=data.readString();int pid=data.readInt(),uid=data.readInt();data.enforceNoDataAvail();
             boolean allowed=pid>0&&uid==ownerUid&&Binder.getCallingUid()==ownerUid&&"android.permission.ACCESS_SURFACE_FLINGER".equals(permission);
             reply.writeNoException();reply.writeInt(allowed?1:0);
-            System.err.println("VERSE_BOOTSTRAP_PERMISSION decision="+(allowed?"allow":"deny")+" permission="+permission+" target_pid="+pid+" target_uid="+uid+" caller_pid="+Binder.getCallingPid()+" owner_pid="+ownerPid+" policy=app-private-display-uid-v1 host_privilege=no");System.err.flush();return true;
+            System.err.println("KealVM_BOOTSTRAP_PERMISSION decision="+(allowed?"allow":"deny")+" permission="+permission+" target_pid="+pid+" target_uid="+uid+" caller_pid="+Binder.getCallingPid()+" owner_pid="+ownerPid+" policy=app-private-display-uid-v1 host_privilege=no");System.err.flush();return true;
         }
     }
     /** Publish the ALREADY STARTED ORIGINAL AMS before PackageManager asks it
@@ -201,10 +201,10 @@ public final class KealBootstrap {
                     if(prior!=null&&prior!=actual)throw new IOException("Refuse to replace a different live ActivityManager");
                     if(prior==null)add.invoke(null,"activity",(IBinder)actual);
                     Field ready=ams.getDeclaredField("mSystemReady");ready.setAccessible(true);
-                    System.err.println("VERSE_ORIGINAL_AMS_PUBLISHED actual_class="+actual.getClass().getName()+" observed_original_LocalServices=yes constructed_by_original_SystemServer=yes actual_pid="+android.os.Process.myPid()+" actual_uid="+android.os.Process.myUid()+" original_systemReady="+ready.getBoolean(actual)+" ready_flag_written=no permission_overrides=no");System.err.flush();return;
+                    System.err.println("KealVM_ORIGINAL_AMS_PUBLISHED actual_class="+actual.getClass().getName()+" observed_original_LocalServices=yes constructed_by_original_SystemServer=yes actual_pid="+android.os.Process.myPid()+" actual_uid="+android.os.Process.myUid()+" original_systemReady="+ready.getBoolean(actual)+" ready_flag_written=no permission_overrides=no");System.err.flush();return;
                 }
-                System.err.println("VERSE_ORIGINAL_AMS_NOT_PUBLISHED reason=original_local_service_not_observed deadline_ms=45000 no_placeholder=yes");
-            }catch(Throwable error){System.err.println("VERSE_ORIGINAL_AMS_PUBLICATION_FAILED no_placeholder=yes");error.printStackTrace(System.err);System.err.flush();}
+                System.err.println("KealVM_ORIGINAL_AMS_NOT_PUBLISHED reason=original_local_service_not_observed deadline_ms=45000 no_placeholder=yes");
+            }catch(Throwable error){System.err.println("KealVM_ORIGINAL_AMS_PUBLICATION_FAILED no_placeholder=yes");error.printStackTrace(System.err);System.err.flush();}
         },"keal_vm-original-ams-publisher");
         publisher.setDaemon(true);publisher.start();
     }
@@ -220,7 +220,7 @@ public final class KealBootstrap {
             Object parseInput=Class.forName("android.content.pm.parsing.result.ParseTypeImpl").getDeclaredMethod("forParsingWithoutPlatformCompat").invoke(null);
             Object callback=Proxy.newProxyInstance(callbackType.getClassLoader(),new Class<?>[]{callbackType},(proxy,method,args)->{
                 String operation=method.getName();
-                if(operation.equals("toString"))return "Keal-VMOriginalCoreParserCallbacks";
+                if(operation.equals("toString"))return "KealVMOriginalCoreParserCallbacks";
                 if(operation.equals("hashCode"))return System.identityHashCode(proxy);
                 if(operation.equals("equals"))return proxy==args[0];
                 if(operation.equals("startParsingPackage")){
@@ -250,7 +250,7 @@ public final class KealBootstrap {
             // This is a new private-runtime metadata association to the actual
             // execution owner, not a kernel UID override or fabricated 1000.
             core.uid=stat.st_uid;
-            System.err.println("VERSE_CORE_MANIFEST_PARSED sha256="+hash(apk)+" original_modern_parser=yes package="+core.packageName+" target_sdk="+core.targetSdkVersion+" actual_file_process_uid="+ownerUid+" real_split_permissions="+splitPermissions.size()+" kernel_identity_overrides=no package_registry_placeholder=no");System.err.flush();
+            System.err.println("KealVM_CORE_MANIFEST_PARSED sha256="+hash(apk)+" original_modern_parser=yes package="+core.packageName+" target_sdk="+core.targetSdkVersion+" actual_file_process_uid="+ownerUid+" real_split_permissions="+splitPermissions.size()+" kernel_identity_overrides=no package_registry_placeholder=no");System.err.flush();
             return core;
     }
     /** Adapt ONLY the process-local cache client; never replace the registered
@@ -271,7 +271,7 @@ public final class KealBootstrap {
         Class<?> platform=Class.forName("com.android.server.compat.PlatformCompat");
         Method evaluate=platform.getDeclaredMethod("isChangeEnabledInternal",long.class,android.content.pm.ApplicationInfo.class);evaluate.setAccessible(true);
         Object localClient=Proxy.newProxyInstance(iface.getClassLoader(),new Class<?>[]{iface},(proxy,method,args)->{
-            if(method.getName().equals("toString"))return "Keal-VMLocalCoreCompatClient";
+            if(method.getName().equals("toString"))return "KealVMLocalCoreCompatClient";
             if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
             if(method.getName().equals("equals"))return proxy==args[0];
             try {
@@ -281,18 +281,18 @@ public final class KealBootstrap {
                 if(packagePublished){
                     // Real PMS owns inventory now; discard this local adapter.
                     synchronized(cache){if(targetField.get(cache)==proxy){cache.getClass().getMethod("clear").invoke(cache);targetField.set(cache,original);}}
-                    System.err.println("VERSE_CORE_COMPAT_HANDOFF actual_PMS_registered=yes original_concrete_service_restored=yes");System.err.flush();
+                    System.err.println("KealVM_CORE_COMPAT_HANDOFF actual_PMS_registered=yes original_concrete_service_restored=yes");System.err.flush();
                 }
                 if(!packagePublished&&method.getName().equals("isChangeEnabledByUid")&&args.length==2&&((Integer)args[1])==core.uid&&Binder.getCallingPid()==android.os.Process.myPid()&&Binder.getCallingUid()==core.uid){
                     enforce.invoke(original); // Original PermissionEnforcer, not an allow override.
                     boolean enabled=(Boolean)evaluate.invoke(original,((Long)args[0]).longValue(),new android.content.pm.ApplicationInfo(core));
-                    System.err.println("VERSE_CORE_COMPAT_EVALUATED change="+args[0]+" enabled="+enabled+" actual_uid="+core.uid+" actual_caller_pid="+Binder.getCallingPid()+" original_service_identity_unchanged=yes original_enforcer=yes original_calculator=yes source=parsed_original_core_apk package_inventory_fabricated=no");System.err.flush();return enabled;
+                    System.err.println("KealVM_CORE_COMPAT_EVALUATED change="+args[0]+" enabled="+enabled+" actual_uid="+core.uid+" actual_caller_pid="+Binder.getCallingPid()+" original_service_identity_unchanged=yes original_enforcer=yes original_calculator=yes source=parsed_original_core_apk package_inventory_fabricated=no");System.err.flush();return enabled;
                 }
                 return method.invoke(original,args);
             }catch(InvocationTargetException ex){throw ex.getCause();}
         });
         synchronized(cache){targetField.set(cache,localClient);}
-        System.err.println("VERSE_CORE_COMPAT_LOCAL_CLIENT_INSTALLED service_registration_untouched=yes nonself_queries=original fallback_after_real_PMS=yes permission_override=no");System.err.flush();
+        System.err.println("KealVM_CORE_COMPAT_LOCAL_CLIENT_INSTALLED service_registration_untouched=yes nonself_queries=original fallback_after_real_PMS=yes permission_override=no");System.err.flush();
     }
 
     /** Bootstrap prewarm of ORIGINAL PM's derived user-badge cache from the
@@ -322,12 +322,12 @@ public final class KealBootstrap {
                         int actualId=actualInfo.getClass().getField("id").getInt(actualInfo);if(actualId!=id)throw new IOException("Original user ID mismatch");
                         boolean managed=(Boolean)actualInfo.getClass().getDeclaredMethod("isManagedProfile").invoke(actualInfo);
                         synchronized(lock){if(cache.indexOfKey(id)<0)cache.put(id,managed);}
-                        System.err.println("VERSE_ORIGINAL_USER_BADGE_CACHED user="+id+" managed="+managed+" source=original_UserManagerInternal no_user_created=yes no_permission_grant=yes no_public_user_service_replaced=yes");System.err.flush();
+                        System.err.println("KealVM_ORIGINAL_USER_BADGE_CACHED user="+id+" managed="+managed+" source=original_UserManagerInternal no_user_created=yes no_permission_grant=yes no_public_user_service_replaced=yes");System.err.flush();
                     }
                     return;
                 }
-                System.err.println("VERSE_ORIGINAL_USER_BADGE_UNAVAILABLE no_default_inserted=yes");
-            }catch(Throwable error){System.err.println("VERSE_ORIGINAL_USER_BADGE_FAILED no_default_inserted=yes");error.printStackTrace(System.err);System.err.flush();}
+                System.err.println("KealVM_ORIGINAL_USER_BADGE_UNAVAILABLE no_default_inserted=yes");
+            }catch(Throwable error){System.err.println("KealVM_ORIGINAL_USER_BADGE_FAILED no_default_inserted=yes");error.printStackTrace(System.err);System.err.flush();}
         },"keal_vm-original-user-badge-prewarm");worker.setDaemon(true);worker.start();
     }
 
@@ -341,7 +341,7 @@ public final class KealBootstrap {
         Method set=log.getDeclaredMethod("setWtfHandler",iface);Field old=log.getDeclaredField("sWtfHandler");old.setAccessible(true);Object original=old.get(null);
         Method lookup=Class.forName("android.os.ServiceManager").getDeclaredMethod("checkService",String.class);
         Object sink=Proxy.newProxyInstance(iface.getClassLoader(),new Class<?>[]{iface},(proxy,method,args)->{
-            if(method.getName().equals("toString"))return "Keal-VMEarlyRawWtfReporter";
+            if(method.getName().equals("toString"))return "KealVMEarlyRawWtfReporter";
             if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
             if(method.getName().equals("equals"))return proxy==args[0];
             if(!method.getName().equals("onTerribleFailure"))throw new UnsupportedOperationException(method.getName());
@@ -350,13 +350,13 @@ public final class KealBootstrap {
             if(!earlyInfrastructure){try{return method.invoke(original,args);}catch(InvocationTargetException error){throw error.getCause();}}
             IBinder dropbox=(IBinder)lookup.invoke(null,"dropbox");
             if(dropbox!=null){
-                set.invoke(null,original);System.err.println("VERSE_WTF_REPORTER_HANDOFF real_dropbox_registered=yes original_handler_restored=yes");
+                set.invoke(null,original);System.err.println("KealVM_WTF_REPORTER_HANDOFF real_dropbox_registered=yes original_handler_restored=yes");
                 try{return method.invoke(original,args);}catch(InvocationTargetException error){throw error.getCause();}
             }
-            System.err.println("VERSE_EARLY_WTF_RAW_REPORT tag="+args[0]+" system_flag="+args[2]+" real_dropbox=unavailable original_throwable_preserved=yes no_service_ready_claim=yes");
+            System.err.println("KealVM_EARLY_WTF_RAW_REPORT tag="+args[0]+" system_flag="+args[2]+" real_dropbox=unavailable original_throwable_preserved=yes no_service_ready_claim=yes");
             ((Throwable)args[1]).printStackTrace(System.err);System.err.flush();return null;
         });
-        set.invoke(null,sink);System.err.println("VERSE_EARLY_WTF_REPORTER target=raw_stderr no_DropBox_placeholder=yes uncaught_exception_handler_unchanged=yes Watchdog_unchanged=yes");System.err.flush();
+        set.invoke(null,sink);System.err.println("KealVM_EARLY_WTF_REPORTER target=raw_stderr no_DropBox_placeholder=yes uncaught_exception_handler_unchanged=yes Watchdog_unchanged=yes");System.err.flush();
     }
 
     /** Process-local bootstrap role discovery. Only this original live Computer's
@@ -421,7 +421,7 @@ public final class KealBootstrap {
                     Field resolverField=engine.getDeclaredField("mComponentResolver");resolverField.setAccessible(true);final Object resolver=resolverField.get(live);
                     Class<?> state=Class.forName("com.android.server.pm.pkg.PackageStateInternal");Method getPkg=state.getMethod("getPkg");Method packageName=Class.forName("com.android.server.pm.pkg.PackageState").getMethod("getPackageName");Method appId=Class.forName("com.android.server.pm.pkg.PackageState").getMethod("getAppId");
                     Object adapter=Proxy.newProxyInstance(filterType.getClassLoader(),new Class<?>[]{filterType},(proxy,method,args)->{
-                        if(method.getName().equals("toString"))return "Keal-VMConstructorRoleVisibility";
+                        if(method.getName().equals("toString"))return "KealVMConstructorRoleVisibility";
                         if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
                         if(method.getName().equals("equals"))return proxy==args[0];
                         try {
@@ -438,7 +438,7 @@ public final class KealBootstrap {
                                         Field packages=actualPm.getClass().getDeclaredField("mPackages");packages.setAccessible(true);if(((Map<?,?>)packages.get(actualPm)).get(name)!=pkg)throw new IOException("Original permission-controller package object mismatch");
                                         File source=new File((String)Class.forName("com.android.server.pm.pkg.AndroidPackage").getMethod("getBaseApkPath").invoke(pkg)).getCanonicalFile();
                                         if(!source.getPath().startsWith(root.getCanonicalPath()+File.separator)||!source.isFile())throw new IOException("Original permission-controller metadata APK outside guest root");
-                                        System.err.println("VERSE_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_PMS_selected_role=yes original_live_package_object_identity=yes original_source_sha256="+hash(source)+" scope=constructor_selected_permission_controller_metadata_only permission_grant=no UID_override=no");System.err.flush();return false;
+                                        System.err.println("KealVM_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_PMS_selected_role=yes original_live_package_object_identity=yes original_source_sha256="+hash(source)+" scope=constructor_selected_permission_controller_metadata_only permission_grant=no UID_override=no");System.err.flush();return false;
                                     }
                                     if(role.equals("services-extension")){
                                         Field contextField=actualPm.getClass().getDeclaredField("mContext");contextField.setAccessible(true);android.content.Context context=(android.content.Context)contextField.get(actualPm);
@@ -447,7 +447,7 @@ public final class KealBootstrap {
                                         if(name.equals(configured)&&((Map<?,?>)packages.get(actualPm)).get(name)==pkg){
                                             File source=new File((String)Class.forName("com.android.server.pm.pkg.AndroidPackage").getMethod("getBaseApkPath").invoke(pkg)).getCanonicalFile();
                                             if(!source.getPath().startsWith(root.getCanonicalPath()+File.separator)||!source.isFile())throw new IOException("Original configured role source outside guest root");
-                                            System.err.println("VERSE_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_framework_resource="+resource+" original_live_package_object_identity=yes original_source_sha256="+hash(source)+" scope=original_PMS_constructor_local_live_client public_filter_unchanged=yes package_inventory_unchanged=yes permission_grant=no UID_override=no system_package_check=original_PMS");System.err.flush();return false;
+                                            System.err.println("KealVM_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_framework_resource="+resource+" original_live_package_object_identity=yes original_source_sha256="+hash(source)+" scope=original_PMS_constructor_local_live_client public_filter_unchanged=yes package_inventory_unchanged=yes permission_grant=no UID_override=no system_package_check=original_PMS");System.err.flush();return false;
                                         }
                                         return method.invoke(actualFilter,args);
                                     }
@@ -468,7 +468,7 @@ public final class KealBootstrap {
                                         if(component!=null&&name.equals(component.packageName)&&component.applicationInfo.uid==id){
                                             File source=new File(component.applicationInfo.sourceDir).getCanonicalFile();
                                             if(!source.getPath().startsWith(root.getCanonicalPath()+File.separator)||!source.isFile()||Files.isSymbolicLink(source.toPath()))throw new IOException("Original role source outside actual guest root");
-                                            System.err.println("VERSE_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_raw_resolver_matches="+matches.size()+" original_source_sha256="+hash(source)+" scope=original_PMS_constructor_local_live_client public_filter_unchanged=yes package_inventory_unchanged=yes permission_grant=no UID_override=no privileged_candidate_check=original_PMS");System.err.flush();return false;
+                                            System.err.println("KealVM_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_raw_resolver_matches="+matches.size()+" original_source_sha256="+hash(source)+" scope=original_PMS_constructor_local_live_client public_filter_unchanged=yes package_inventory_unchanged=yes permission_grant=no UID_override=no privileged_candidate_check=original_PMS");System.err.flush();return false;
                                         }
                                     }
                                 }
@@ -479,13 +479,13 @@ public final class KealBootstrap {
                     if(liveField.get(actualPm)!=live||target.get(live)!=original)throw new IOException("Live visibility client changed during installation");
                     Field global=pm.getClass().getDeclaredField("mAppsFilter");global.setAccessible(true);if(global.get(pm)!=original)throw new IOException("Original live/global filter identity mismatch");
                     target.set(live,adapter);adapted.add(new Object[]{live,adapter,original});last=live;
-                    System.err.println("VERSE_INTERNAL_ROLE_CLIENT_INSTALLED original_global_filter_unchanged=yes actual_uid="+uid+" no_package_added=yes no_permission_granted=yes temporary_constructor_scope=yes");System.err.flush();
+                    System.err.println("KealVM_INTERNAL_ROLE_CLIENT_INSTALLED original_global_filter_unchanged=yes actual_uid="+uid+" no_package_added=yes no_permission_granted=yes temporary_constructor_scope=yes");System.err.flush();
                 }
-                System.err.println("VERSE_INTERNAL_ROLE_CLIENT_WINDOW_EXPIRED no_ready_claim=yes");
-            }catch(Throwable error){System.err.println("VERSE_INTERNAL_ROLE_CLIENT_FAILED no_ready_claim=yes");error.printStackTrace(System.err);System.err.flush();}
+                System.err.println("KealVM_INTERNAL_ROLE_CLIENT_WINDOW_EXPIRED no_ready_claim=yes");
+            }catch(Throwable error){System.err.println("KealVM_INTERNAL_ROLE_CLIENT_FAILED no_ready_claim=yes");error.printStackTrace(System.err);System.err.flush();}
             finally {
-                if(restoreField!=null)for(Object[] entry:adapted)try{if(restoreField.get(entry[0])==entry[1])restoreField.set(entry[0],entry[2]);}catch(Throwable error){System.err.println("VERSE_INTERNAL_ROLE_CLIENT_RESTORE_FAILED");error.printStackTrace(System.err);}
-                if(!adapted.isEmpty()){System.err.println("VERSE_INTERNAL_ROLE_CLIENT_RESTORED count="+adapted.size()+" original_global_filter_unchanged=yes");System.err.flush();}
+                if(restoreField!=null)for(Object[] entry:adapted)try{if(restoreField.get(entry[0])==entry[1])restoreField.set(entry[0],entry[2]);}catch(Throwable error){System.err.println("KealVM_INTERNAL_ROLE_CLIENT_RESTORE_FAILED");error.printStackTrace(System.err);}
+                if(!adapted.isEmpty()){System.err.println("KealVM_INTERNAL_ROLE_CLIENT_RESTORED count="+adapted.size()+" original_global_filter_unchanged=yes");System.err.flush();}
             }
         },"keal_vm-internal-role-client");installer.setDaemon(true);installer.start();
     }
@@ -690,7 +690,7 @@ public final class KealBootstrap {
         final Method lookup=Class.forName("android.os.ServiceManager").getDeclaredMethod("checkService",String.class);
         final Method asInterface=Class.forName("android.permission.IPermissionManager$Stub").getDeclaredMethod("asInterface",IBinder.class);
         Object adapter=Proxy.newProxyInstance(iface.getClassLoader(),new Class<?>[]{iface},(proxy,method,args)->{
-            if(method.getName().equals("toString"))return "Keal-VMOriginalPIDSelfUserReadClient";
+            if(method.getName().equals("toString"))return "KealVMOriginalPIDSelfUserReadClient";
             if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
             if(method.getName().equals("equals"))return proxy==args[0];
             try {
@@ -709,7 +709,7 @@ public final class KealBootstrap {
                         if(ams==null||!ams.getClass().getName().equals("com.android.server.am.ActivityManagerService"))throw new IOException("Original AMS local-owner mismatch");
                         Field own=ams.getClass().getDeclaredField("MY_PID");own.setAccessible(true);if(own.getInt(null)!=pid)throw new IOException("Original AMS MY_PID mismatch");
                         int raw=(Integer)method.invoke(original,args);int observed=(Integer)ams.getClass().getMethod("checkPermission",String.class,int.class,int.class).invoke(ams,args[1],pid,uid);
-                        System.err.println("VERSE_INTERNAL_USER_SELF_READ_AUTH uid="+uid+" actual_pid="+pid+" original_UID_permission_result="+raw+" original_AMS_PID_self_result="+observed+" policy=explicit_internal_read_only_self_access scope="+selfReadScope+" permission_database_grant=no public_UMS_service_unchanged=yes foreign_calls=original_UID_policy");System.err.flush();return observed;
+                        System.err.println("KealVM_INTERNAL_USER_SELF_READ_AUTH uid="+uid+" actual_pid="+pid+" original_UID_permission_result="+raw+" original_AMS_PID_self_result="+observed+" policy=explicit_internal_read_only_self_access scope="+selfReadScope+" permission_database_grant=no public_UMS_service_unchanged=yes foreign_calls=original_UID_policy");System.err.flush();return observed;
                 }
                 // Retain the adapter only for explicitly recognized bootstrap read stacks.
                 // Publishing PMS alone precedes original OMS read-only bootstrap.
@@ -718,7 +718,7 @@ public final class KealBootstrap {
             }catch(InvocationTargetException error){throw error.getCause();}
         });
         field.set(null,adapter);
-        System.err.println("VERSE_INTERNAL_USER_SELF_CLIENT_INSTALLED scope=explicit_original_Settings_OMS_Rollback_Allowlist_Provider_bootstrap_self_read_stacks_only public_permission_service_unchanged=yes explicit_PID_self_policy_not_package_grant=yes");System.err.flush();
+        System.err.println("KealVM_INTERNAL_USER_SELF_CLIENT_INSTALLED scope=explicit_original_Settings_OMS_Rollback_Allowlist_Provider_bootstrap_self_read_stacks_only public_permission_service_unchanged=yes explicit_PID_self_policy_not_package_grant=yes");System.err.flush();
     }
 
     /** Diagnostic read from the registered ORIGINAL HAL, not a battery service
@@ -733,9 +733,9 @@ public final class KealBootstrap {
             Object health=Class.forName("android.hardware.health.IHealth$Stub").getMethod("asInterface",IBinder.class).invoke(null,endpoint);
             long before=android.os.SystemClock.elapsedRealtime();Object info=api.getMethod("getHealthInfo").invoke(health);long after=android.os.SystemClock.elapsedRealtime();StringBuilder fields=new StringBuilder();
             for(String name:new String[]{"batteryPresent","batteryLevel","batteryStatus","batteryHealth","batteryVoltageMillivolts","batteryTemperatureTenthsCelsius","batteryCurrentMicroamps","batteryCurrentAverageMicroamps","batteryChargeCounterUah","chargerAcOnline","chargerUsbOnline","chargerWirelessOnline","chargerDockOnline"})fields.append(name).append('=').append(info.getClass().getField(name).get(info)).append(';');
-            System.err.println("VERSE_ORIGINAL_HEALTH_HAL_RETURN "+fields+" query_before_elapsed_ms="+before+" query_after_elapsed_ms="+after+" original_HAL=yes requested_source=host_Android_API_readonly_bridge host_snapshot_validity=compare_exported_host_battery_snapshot no_fabricated_reading=yes");System.err.flush();
+            System.err.println("KealVM_ORIGINAL_HEALTH_HAL_RETURN "+fields+" query_before_elapsed_ms="+before+" query_after_elapsed_ms="+after+" original_HAL=yes requested_source=host_Android_API_readonly_bridge host_snapshot_validity=compare_exported_host_battery_snapshot no_fabricated_reading=yes");System.err.flush();
         } catch(Throwable failure) {
-            System.err.println("VERSE_ORIGINAL_HEALTH_HAL_READ_UNAVAILABLE no_value_fabricated=yes no_ready_claim=yes");failure.printStackTrace(System.err);System.err.flush();
+            System.err.println("KealVM_ORIGINAL_HEALTH_HAL_READ_UNAVAILABLE no_value_fabricated=yes no_ready_claim=yes");failure.printStackTrace(System.err);System.err.flush();
         }
     }
 
@@ -806,7 +806,7 @@ public final class KealBootstrap {
             if(previous==null||Proxy.isProxyClass(previous.getClass()))throw new IOException("Foreign live Role filter client");
             Class<?> type=Class.forName("com.android.server.pm.AppsFilterSnapshot");
             Object bounded=Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},(proxy,called,values)->{
-                if(called.getName().equals("toString"))return "Keal-VMScopedOriginalRoleRead";
+                if(called.getName().equals("toString"))return "KealVMScopedOriginalRoleRead";
                 if(called.getName().equals("hashCode"))return System.identityHashCode(proxy);
                 if(called.getName().equals("equals"))return proxy==values[0];
                 try {
@@ -820,7 +820,7 @@ public final class KealBootstrap {
             try {result=method.invoke(original,args);}
             finally {if(filter.get(live)!=bounded)throw new IOException("Scoped Role filter changed during original getter");filter.set(live,previous);}
             if(!(result instanceof String)||!result.equals(selected.get(pm))||global.get(pm)!=originalGlobal)throw new IOException("Original Role getter result/global mismatch");
-            System.err.println("VERSE_ORIGINAL_ROLE_GETTER original_getter_invoked=yes original_PMS_lock_held=yes scoped_live_filter_restored=yes original_global_and_snapshots_unchanged=yes selected_APK_hash_verified=yes installed_user0=yes UID_override=no permission_grant=no");System.err.flush();return result;
+            System.err.println("KealVM_ORIGINAL_ROLE_GETTER original_getter_invoked=yes original_PMS_lock_held=yes scoped_live_filter_restored=yes original_global_and_snapshots_unchanged=yes selected_APK_hash_verified=yes installed_user0=yes UID_override=no permission_grant=no");System.err.flush();return result;
         }
     }
     private static Object resolveOriginalRoleControllerService(Object original,Object pm,Method requested,Object[] args,Thread main,int pid,int uid) throws Exception {
@@ -837,7 +837,7 @@ public final class KealBootstrap {
             if(previous==null||Proxy.isProxyClass(previous.getClass())||!intent.getPackage().equals(selected.get(pm)))throw new IOException("Foreign Role live filter or nonselected package");
             Class<?> type=Class.forName("com.android.server.pm.AppsFilterSnapshot");
             Object bounded=Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},(proxy,called,values)->{
-                if(called.getName().equals("toString"))return "Keal-VMScopedOriginalRoleServiceRead";
+                if(called.getName().equals("toString"))return "KealVMScopedOriginalRoleServiceRead";
                 if(called.getName().equals("hashCode"))return System.identityHashCode(proxy);
                 if(called.getName().equals("equals"))return proxy==values[0];
                 try {
@@ -857,9 +857,112 @@ public final class KealBootstrap {
             if(si==null||!intent.getPackage().equals(si.packageName)||si.applicationInfo==null||!si.exported||!"com.android.role.controller.service.RoleControllerServiceImpl".equals(si.name)||si.permission!=null)throw new IOException("Original Role service differs from pinned APK manifest");
             File root=new File(System.getenv("KEAL_VM_GUEST_ROOT")).getCanonicalFile(),source=new File(si.applicationInfo.sourceDir).getCanonicalFile();
             if(!source.getPath().startsWith(root.getPath()+File.separator)||!source.isFile()||Files.isSymbolicLink(source.toPath())||!ROLE_APK_SHA256.equals(hash(source))||global.get(pm)!=originalGlobal)throw new IOException("Original Role resolver APK/global owner mismatch");
-            System.err.println("VERSE_ORIGINAL_ROLE_SERVICE_QUERY source=original_PMS_resolveService original_ResolveInfo=yes original_flag_normalization_preserved=yes original_PMS_lock_held=yes scoped_live_filter_restored=yes selected_APK_and_manifest_verified=yes installed_user0=yes package_inventory_unchanged=yes permission_grant=no UID_override=no desktop_claim=no");System.err.flush();return match;
+            System.err.println("KealVM_ORIGINAL_ROLE_SERVICE_QUERY source=original_PMS_resolveService original_ResolveInfo=yes original_flag_normalization_preserved=yes original_PMS_lock_held=yes scoped_live_filter_restored=yes selected_APK_and_manifest_verified=yes installed_user0=yes package_inventory_unchanged=yes permission_grant=no UID_override=no desktop_claim=no");System.err.flush();return match;
         }
     }
+    /** Failure-only diagnostics. The private Android 15 PackageManagerInternal is
+     * an abstract class, not a java.lang.reflect.Proxy interface. Never replace
+     * it or change the outcome of PendingIntent authorization. */
+    static final class AlarmPackageFailure {
+        private static final String[] CALLS={
+            "com.android.server.am.ActivityManagerService#getIntentSenderWithFeatureAsApp",
+            "com.android.server.am.ActivityManagerService#getIntentSenderWithFeature",
+            "android.app.PendingIntent#getBroadcastAsUser",
+            "com.android.server.alarm.AlarmManagerService#onStart"};
+        static boolean matches(Throwable failure,int pid,int uid){
+            if(pid<=0||uid<=0)return false;
+            String message="Permission Denial: getIntentSender() from pid="+pid+", uid="+uid+" is not allowed to send as package android";
+            for(int depth=0;failure!=null&&depth<8;depth++,failure=failure.getCause()){
+                if(!(failure instanceof SecurityException)||!message.equals(failure.getMessage()))continue;
+                StackTraceElement[] trace=failure.getStackTrace();
+                if(trace==null||trace.length<CALLS.length)return false;
+                for(int i=0;i<CALLS.length;i++){
+                    StackTraceElement f=trace[i];
+                    if(f==null||!CALLS[i].equals(f.getClassName()+"#"+f.getMethodName()))return false;
+                }
+                return true;
+            }
+            return false;
+        }
+        // Package appIds are guest metadata, not Linux credentials. The caller
+        // must round-trip in this user, and the installed state must agree with
+        // the visible UID. A lookup miss is not an identity conflict.
+        static boolean conflict(int uid,int callerAppId,int callerInUser,int resolved,
+                                int packageAppId,int packageInUser,boolean same,boolean installed){
+            return installed&&!same&&uid>0&&callerAppId>=0&&packageAppId>=0&&resolved>=0
+                &&uid==callerInUser&&resolved==packageInUser&&uid!=resolved&&callerAppId!=packageAppId;
+        }
+        static String describe(int packageUid,boolean same){
+            if(packageUid<0)return "uid_unresolved";
+            return same?"subsequent_check_matches":"resolved_different_app";
+        }
+    }
+    // Count APK states only. Do not disclose other package names, treat a
+    // numeric collision as ownership, or enumerate through a filtered UID API.
+    private static void reportGuestAppIds(Object snapshot,int callerAppId,int coreAppId,int user) throws Exception {
+        Class<?> state=Class.forName("com.android.server.pm.pkg.PackageState");
+        Map<?,?> states=(Map<?,?>)Class.forName("com.android.server.pm.Computer").getMethod("getPackageStates").invoke(snapshot);
+        if(states==null||states.size()>4096)throw new IOException("Unexpected private PMS inventory size");
+        Method appId=state.getMethod("getAppId"),apex=state.getMethod("isApex"),pkg=state.getMethod("getAndroidPackage");
+        Method userState=state.getMethod("getUserStateOrDefault",int.class);
+        Method installed=Class.forName("com.android.server.pm.pkg.PackageUserState").getMethod("isInstalled");
+        int core=0,caller=0;
+        for(Object entry:states.values()){
+            int id=(Integer)appId.invoke(entry);
+            if(id!=callerAppId&&id!=coreAppId)continue;
+            if((Boolean)apex.invoke(entry)||pkg.invoke(entry)==null||!(Boolean)installed.invoke(userState.invoke(entry,user)))continue;
+            if(id==coreAppId)core++;
+            if(id==callerAppId)caller++;
+        }
+        System.err.println("KEAL_GUEST_APP_IDS user="+user+" caller_app_id="+callerAppId+" caller_installed_apks="+caller+
+            " core_app_id="+coreAppId+" core_installed_apks="+core+" source=original_PMS_snapshot numeric_match_is_authorization=no desktop_verified=no");
+    }
+    private static void reportAlarmPackageFailure(Throwable failure){
+        try{
+            int pid=android.os.Process.myPid(),uid=android.os.Process.myUid();
+            if(!AlarmPackageFailure.matches(failure,pid,uid)||Binder.getCallingPid()!=pid||Binder.getCallingUid()!=uid)return;
+            requirePrivateBinderTransport("alarm_failure_observation");
+            Class<?> key=Class.forName("android.content.pm.PackageManagerInternal");
+            Method get=Class.forName("com.android.server.LocalServices").getMethod("getService",Class.class);
+            Object owner=get.invoke(null,key);
+            if(owner==null||!owner.getClass().getName().equals("com.android.server.pm.PackageManagerService$PackageManagerInternalImpl"))
+                throw new IOException("Original local PMS not available");
+            Class<?> users=Class.forName("android.os.UserHandle");
+            int user=(Integer)users.getMethod("getUserId",int.class).invoke(null,uid);
+            long flags=0x10000000L;
+            // isSameApp uses Computer.getPackageUid with the actual calling UID;
+            // PackageManagerInternal.getPackageUid has a different caller context.
+            Object snapshot=key.getMethod("snapshot").invoke(owner);
+            Class<?> computer=Class.forName("com.android.server.pm.Computer");
+            int resolved=(Integer)computer.getMethod("getPackageUid",String.class,long.class,int.class).invoke(snapshot,"android",flags,user);
+            boolean same=(Boolean)key.getMethod("isSameApp",String.class,long.class,int.class,int.class).invoke(owner,"android",flags,uid,user);
+            if(get.invoke(null,key)!=owner)throw new IOException("Original local PMS changed");
+            System.err.println("KEAL_ALARM_PACKAGE_DIAGNOSTIC phase=after_original_denial package=android caller_uid="+uid+
+                " user="+user+" flags=0x"+Long.toHexString(flags)+" snapshot_uid="+resolved+" isSameApp="+same+
+                " observation="+AlarmPackageFailure.describe(resolved,same)+" original_exception_retained=yes desktop_verified=no");
+            Object state=computer.getMethod("getPackageStateInternal",String.class).invoke(snapshot,"android");
+            if(state!=null){
+                Class<?> stateType=Class.forName("com.android.server.pm.pkg.PackageState");
+                int appId=(Integer)stateType.getMethod("getAppId").invoke(state);
+                Object userState=stateType.getMethod("getUserStateOrDefault",int.class).invoke(state,user);
+                boolean installed=(Boolean)userState.getClass().getMethod("isInstalled").invoke(userState);
+                System.err.println("KEAL_ALARM_PACKAGE_STATE package=android app_id="+appId+" installed="+installed+" user="+user+" desktop_verified=no");
+                int callerAppId=(Integer)users.getMethod("getAppId",int.class).invoke(null,uid);
+                Method forUser=users.getMethod("getUid",int.class,int.class);
+                int callerInUser=(Integer)forUser.invoke(null,user,callerAppId),coreInUser=(Integer)forUser.invoke(null,user,appId);
+                if(!"android".equals(stateType.getMethod("getPackageName").invoke(state))||user<0||
+                   !AlarmPackageFailure.conflict(uid,callerAppId,callerInUser,resolved,appId,coreInUser,same,installed))return;
+                if(get.invoke(null,key)!=owner||Binder.getCallingPid()!=pid||Binder.getCallingUid()!=uid)return;
+                System.err.println("KEAL_ALARM_UID_CONFLICT pid="+pid+" caller_uid="+uid+
+                    " package=android installed=yes isSameApp=false original_exception_retained=yes desktop_verified=no");
+                try {reportGuestAppIds(snapshot,callerAppId,appId,user);}
+                catch(Exception error){System.err.println("KEAL_GUEST_APP_IDS unavailable="+error.getClass().getName()+" desktop_verified=no");}
+            }else System.err.println("KEAL_ALARM_PACKAGE_STATE package=android state=unavailable desktop_verified=no");
+        }catch(Throwable diagnostic){
+            System.err.println("KEAL_ALARM_OBSERVATION_FAILED error="+diagnostic+" original_exception_retained=yes desktop_verified=no");
+        }
+    }
+
     private static void installProviderMetadataClient() throws Exception {
         final Thread main=Thread.currentThread();final int pid=android.os.Process.myPid(),uid=android.os.Process.myUid();
         final Class<?> activity=Class.forName("android.app.ActivityThread"),iface=Class.forName("android.content.pm.IPackageManager");
@@ -880,11 +983,11 @@ public final class KealBootstrap {
                     final Field wizard=pm.getClass().getDeclaredField("mSetupWizardPackage");wizard.setAccessible(true);
                     final java.util.concurrent.atomic.AtomicBoolean metadataRead=new java.util.concurrent.atomic.AtomicBoolean();
                     Object adapter=Proxy.newProxyInstance(iface.getClassLoader(),new Class<?>[]{iface},(proxy,method,args)->{
-                        if(method.getName().equals("toString"))return "Keal-VMOriginalProviderMetadataClient";
+                        if(method.getName().equals("toString"))return "KealVMOriginalProviderMetadataClient";
                         if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
                         if(method.getName().equals("equals"))return proxy==args[0];
                         try {
-                            if(nativePrivateBinderStatus()!=0){System.err.println("VERSE_PROVIDER_METADATA_DISPATCH_REFUSED transport_unhealthy=yes Binder_owner_lookup_not_attempted=yes original_local_PMS_delegated=yes");System.err.flush();return method.invoke(original,args);}
+                            if(nativePrivateBinderStatus()!=0){System.err.println("KealVM_PROVIDER_METADATA_DISPATCH_REFUSED transport_unhealthy=yes Binder_owner_lookup_not_attempted=yes original_local_PMS_delegated=yes");System.err.flush();return method.invoke(original,args);}
                             boolean actualOwner=lookup.invoke(null,"package")==binder&&owner.get(original)==pm;
                             StackTraceElement[] roleFrames=Thread.currentThread().getStackTrace();
                             if(RoleControllerReadGate.permits(Thread.currentThread()==main,Binder.getCallingPid()==pid,Binder.getCallingUid()==uid,actualOwner,method.getName(),args==null?0:args.length,roleFrames))return readOriginalRoleControllerLocked(original,pm,method,args,main,pid,uid);
@@ -894,7 +997,7 @@ public final class KealBootstrap {
                                 prepareProviderRestrictionsClient(main);
                                 Object selected=wizard.get(pm);
                                 if(selected!=null&&!(selected instanceof String))throw new IOException("Original selected setup wizard type mismatch");
-                                System.err.println("VERSE_PROVIDER_SETUP_METADATA original_PMS_selected_value="+selected+" original_live_owner_verified=yes caller_pid="+pid+" caller_uid="+uid+" public_system_UID_check_unchanged=yes no_permission_grant=yes metadata_read_only=yes");System.err.flush();metadataRead.set(true);return selected;
+                                System.err.println("KealVM_PROVIDER_SETUP_METADATA original_PMS_selected_value="+selected+" original_live_owner_verified=yes caller_pid="+pid+" caller_uid="+uid+" public_system_UID_check_unchanged=yes no_permission_grant=yes metadata_read_only=yes");System.err.flush();metadataRead.set(true);return selected;
                             }
                             return method.invoke(original,args);
                         }catch(InvocationTargetException error){throw error.getCause();}
@@ -912,8 +1015,8 @@ public final class KealBootstrap {
                         try { setup.invoke(denied);throw new IOException("Original system-only metadata check unexpectedly allowed nonmatching caller"); }
                         catch(InvocationTargetException expected){if(!(expected.getCause() instanceof SecurityException))throw expected;}
                     }
-                    System.err.println("VERSE_PROVIDER_METADATA_NEGATIVE original_public_direct=SecurityException nonmatching_local_client=SecurityException actual_UID="+uid+" registered_Binder_identity_preserved=yes");System.err.flush();
-                    System.err.println("VERSE_PROVIDER_METADATA_CLIENT_INSTALLED registered_package_service_unchanged=yes actual_UID_unchanged=yes all_nonmatching_calls_delegate=yes");System.err.flush();
+                    System.err.println("KealVM_PROVIDER_METADATA_NEGATIVE original_public_direct=SecurityException nonmatching_local_client=SecurityException actual_UID="+uid+" registered_Binder_identity_preserved=yes");System.err.flush();
+                    System.err.println("KealVM_PROVIDER_METADATA_CLIENT_INSTALLED registered_package_service_unchanged=yes actual_UID_unchanged=yes all_nonmatching_calls_delegate=yes");System.err.flush();
                     // ActivityThread.getPackageManager and ContextImpl's first
                     // lazy cache construction may already be in flight when
                     // PMS is published. That ORIGINAL read can overwrite the
@@ -931,10 +1034,10 @@ public final class KealBootstrap {
                         if(actual==original){client.set(actualManager,adapter);reattached++;}
                         Thread.sleep(10);
                     }
-                    System.err.println("VERSE_PROVIDER_METADATA_CLIENT_OBSERVATION exact_read_observed="+metadataRead.get()+" reattached_original_lazy_cache="+reattached+" registered_service_unchanged=yes no_ready_claim=yes");System.err.flush();return;
+                    System.err.println("KealVM_PROVIDER_METADATA_CLIENT_OBSERVATION exact_read_observed="+metadataRead.get()+" reattached_original_lazy_cache="+reattached+" registered_service_unchanged=yes no_ready_claim=yes");System.err.flush();return;
                 }
-                System.err.println("VERSE_PROVIDER_METADATA_CLIENT_DEADLINE no_ready_claim=yes");
-            }catch(Throwable failure){System.err.println("VERSE_PROVIDER_METADATA_CLIENT_FAILED no_ready_claim=yes");failure.printStackTrace(System.err);System.err.flush();}
+                System.err.println("KealVM_PROVIDER_METADATA_CLIENT_DEADLINE no_ready_claim=yes");
+            }catch(Throwable failure){System.err.println("KealVM_PROVIDER_METADATA_CLIENT_FAILED no_ready_claim=yes");failure.printStackTrace(System.err);System.err.flush();}
         },"keal_vm-provider-metadata-client");installer.setDaemon(true);installer.start();
     }
 
@@ -958,7 +1061,7 @@ public final class KealBootstrap {
             if(user<0)throw new IOException("Original user ID negative");
             for(String family:new String[]{"data/user_de/","data/user/"}){
                 File current=PrivateRuntimeDirectory.ensure(root,family+user+"/"+name);
-                System.err.println("VERSE_PRIVATE_PROVIDER_DATA actual_path="+current+" actual_fs_uid="+android.os.Process.myUid()+" original_package="+name+" original_user="+user+" original_APK_sha256="+hash(original)+" initialization_owner=host_App_private_runtime installd_success_claim=no guest_chown=no encryption_emulated=no database_created=no");System.err.flush();
+                System.err.println("KealVM_PRIVATE_PROVIDER_DATA actual_path="+current+" actual_fs_uid="+android.os.Process.myUid()+" original_package="+name+" original_user="+user+" original_APK_sha256="+hash(original)+" initialization_owner=host_App_private_runtime installd_success_claim=no guest_chown=no encryption_emulated=no database_created=no");System.err.flush();
             }
         }
     }
@@ -1200,7 +1303,7 @@ public final class KealBootstrap {
         final java.util.concurrent.atomic.AtomicInteger adaptedReads=new java.util.concurrent.atomic.AtomicInteger();
         final Field actualAppOpsField=appOpsField;
         Object adapter=Proxy.newProxyInstance(api.getClassLoader(),new Class<?>[]{api},(proxy,method,args)->{
-            if(method.getName().equals("toString"))return "Keal-VMOriginalCoreAttributionCheckPackageClient";
+            if(method.getName().equals("toString"))return "KealVMOriginalCoreAttributionCheckPackageClient";
             if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
             if(method.getName().equals("equals"))return proxy==args[0];
             try{
@@ -1209,7 +1312,7 @@ public final class KealBootstrap {
                 // Observe BEFORE owner lookup: a dead socket must not cause
                 // another BinderProxy transaction from an error-reporting path.
                 if(nativePrivateBinderStatus()!=0){
-                    System.err.println("VERSE_CORE_ATTRIBUTION_DISPATCH_REFUSED private_transport_unhealthy=yes owner_lookup_not_attempted=yes adapter_not_replaced=yes original_local_AppOps_delegated=yes");System.err.flush();
+                    System.err.println("KealVM_CORE_ATTRIBUTION_DISPATCH_REFUSED private_transport_unhealthy=yes owner_lookup_not_attempted=yes adapter_not_replaced=yes original_local_AppOps_delegated=yes");System.err.flush();
                     return method.invoke(original,args);
                 }
                 boolean currentOwner=transportField.get(provider)==transport&&actualAppOpsField.get(transport)==appOps&&serviceField.get(appOps)==proxy&&lookup.invoke(null,"appops")==binder;
@@ -1223,7 +1326,7 @@ public final class KealBootstrap {
                 }
                 if(originalRead||dropBoxRead){
                     int count=adaptedReads.incrementAndGet();
-                    System.err.println("VERSE_CORE_ATTRIBUTION_PACKAGE_CHECK_ADAPTED package=android caller_uid="+uid+" actual_core_manifest_uid="+uid+" original_AppOps_result="+originalResult+" exact_original_self_read=yes scope="+(dropBoxRead?"original_AMS_DropBox_isTagEnabled":"provider_initialization")+" read_count="+count+" original_AppOps_service_registered=yes package_database_mutated=no permission_grant=no UID_override=no");System.err.flush();return 0;
+                    System.err.println("KealVM_CORE_ATTRIBUTION_PACKAGE_CHECK_ADAPTED package=android caller_uid="+uid+" actual_core_manifest_uid="+uid+" original_AppOps_result="+originalResult+" exact_original_self_read=yes scope="+(dropBoxRead?"original_AMS_DropBox_isTagEnabled":"provider_initialization")+" read_count="+count+" original_AppOps_service_registered=yes package_database_mutated=no permission_grant=no UID_override=no");System.err.flush();return 0;
                 }
                 return method.invoke(original,args);
             }catch(InvocationTargetException error){throw error.getCause();}
@@ -1232,7 +1335,7 @@ public final class KealBootstrap {
         requirePrivateBinderTransport("core_attribution_commit");
         serviceField.set(appOps,adapter);
         if(serviceField.get(appOps)!=adapter||lookup.invoke(null,"appops")!=binder)throw new IOException("SettingsProvider-local AppOps client attachment failed");
-        System.err.println("VERSE_CORE_ATTRIBUTION_CLIENT_INSTALLED exact_SettingsProvider_transport=yes original_AppOps_service_registration_unchanged=yes baseline_core_package_check=denied app_uid="+uid+" only_explicit_original_provider_initialization_self_reads_adapted=yes all_other_calls_delegate=yes package_database_mutated=no permission_grant=no UID_override=no");System.err.flush();
+        System.err.println("KealVM_CORE_ATTRIBUTION_CLIENT_INSTALLED exact_SettingsProvider_transport=yes original_AppOps_service_registration_unchanged=yes baseline_core_package_check=denied app_uid="+uid+" only_explicit_original_provider_initialization_self_reads_adapted=yes all_other_calls_delegate=yes package_database_mutated=no permission_grant=no UID_override=no");System.err.flush();
     }
     private static final java.util.concurrent.atomic.AtomicBoolean restrictionsPreparation=new java.util.concurrent.atomic.AtomicBoolean();
     private static void prepareProviderRestrictionsClient(Thread systemServerMain) throws Exception {
@@ -1288,7 +1391,7 @@ public final class KealBootstrap {
                 final int pid=android.os.Process.myPid(),uid=android.os.Process.myUid();
                 final java.util.concurrent.atomic.AtomicBoolean subscribed=new java.util.concurrent.atomic.AtomicBoolean();
                 Object adapter=Proxy.newProxyInstance(api.getClassLoader(),new Class<?>[]{api},(proxy,method,args)->{
-                    if(method.getName().equals("toString"))return "Keal-VMOriginalProviderRestrictionsLocalClient";
+                    if(method.getName().equals("toString"))return "KealVMOriginalProviderRestrictionsLocalClient";
                     if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
                     if(method.getName().equals("equals"))return proxy==args[0];
                     try{
@@ -1311,7 +1414,7 @@ public final class KealBootstrap {
                             Object originalList=listeners.get(original);boolean present;
                             synchronized(originalList){present=((java.util.List<?>)originalList).contains(exactOriginalBridge);}
                             if(!present)throw new IOException("Original listener list missing completed subscription");
-                            System.err.println("VERSE_PROVIDER_RESTRICTIONS_SUBSCRIBED original_public_direct=SecurityException nonmatching_local_client=SecurityException original_local_API=UserManagerInternal.addUserRestrictionsListener original_UMS_bridge=yes original_listener_list_contains_bridge=yes actual_UID="+uid+" guest_UID_unchanged=yes restriction_values_unchanged=yes synthetic_callbacks=no registered_service_unchanged=yes");System.err.flush();return null;
+                            System.err.println("KealVM_PROVIDER_RESTRICTIONS_SUBSCRIBED original_public_direct=SecurityException nonmatching_local_client=SecurityException original_local_API=UserManagerInternal.addUserRestrictionsListener original_UMS_bridge=yes original_listener_list_contains_bridge=yes actual_UID="+uid+" guest_UID_unchanged=yes restriction_values_unchanged=yes synthetic_callbacks=no registered_service_unchanged=yes");System.err.flush();return null;
                         }
                         return method.invoke(original,args);
                     }catch(InvocationTargetException error){throw error.getCause();}
@@ -1320,8 +1423,8 @@ public final class KealBootstrap {
                 if(service.get(manager)!=original)throw new IOException("Provider UserManager client changed before commit");
                 service.set(manager,adapter);
                 if(service.get(manager)!=adapter||lookup.invoke(null,"user")!=binder)throw new IOException("Provider-local client attachment failed");
-                System.err.println("VERSE_PROVIDER_RESTRICTIONS_CLIENT_INSTALLED exact_provider_instance=yes original_handler_thread=yes all_nonmatching_calls_delegate=yes no_permission_grant=yes no_ready_claim=yes");System.err.flush();
-            }catch(Throwable failure){System.err.println("VERSE_PROVIDER_RESTRICTIONS_CLIENT_FAILED no_callback_skipped=yes no_ready_claim=yes");failure.printStackTrace(System.err);System.err.flush();}
+                System.err.println("KealVM_PROVIDER_RESTRICTIONS_CLIENT_INSTALLED exact_provider_instance=yes original_handler_thread=yes all_nonmatching_calls_delegate=yes no_permission_grant=yes no_ready_claim=yes");System.err.flush();
+            }catch(Throwable failure){System.err.println("KealVM_PROVIDER_RESTRICTIONS_CLIENT_FAILED no_callback_skipped=yes no_ready_claim=yes");failure.printStackTrace(System.err);System.err.flush();}
         });
         if(!queued)throw new IOException("Original provider Looper refused bounded preparation task");
     }
@@ -1335,9 +1438,9 @@ public final class KealBootstrap {
         IBinder prior=(IBinder)manager.getDeclaredMethod("checkService",String.class).invoke(null,"permission");
         if(prior!=null)throw new IOException("Unexpected existing permission authority; refusing to replace it");
         add.invoke(null,"permission",new BootstrapPermission());
-        System.err.println("VERSE_BOOTSTRAP_PERMISSION_REGISTERED policy=app-private-display-uid-v1 target=actual-private-app-uid permission=android.permission.ACCESS_SURFACE_FLINGER other_permissions=deny package_operations=unsupported");
+        System.err.println("KealVM_BOOTSTRAP_PERMISSION_REGISTERED policy=app-private-display-uid-v1 target=actual-private-app-uid permission=android.permission.ACCESS_SURFACE_FLINGER other_permissions=deny package_operations=unsupported");
         int activeCount=0;for(Module module:service.modules)if(module.active)activeCount++;
-        System.err.println("VERSE_APEX_CATALOG_REGISTERED active_modules="+activeCount+" factory_packages="+service.modules.size()+" actual_uid="+android.os.Process.myUid()+" factory_materialized=yes privileged_apexd=no");System.err.flush();
+        System.err.println("KealVM_APEX_CATALOG_REGISTERED active_modules="+activeCount+" factory_packages="+service.modules.size()+" actual_uid="+android.os.Process.myUid()+" factory_materialized=yes privileged_apexd=no");System.err.flush();
         installProviderMetadataClient();
         installInternalUserReadClient();
         installLocalCoreCompatCache(root);
@@ -1349,6 +1452,10 @@ public final class KealBootstrap {
         // There is no boot-completed setter, fake process identity, success exit or
         // handler replacing a missing framework service after this call.
         try {Class.forName("com.android.server.SystemServer").getMethod("main",String[].class).invoke(null,(Object)args);}
-        catch(InvocationTargetException error){throw error.getCause();}
+        catch(InvocationTargetException error){
+            Throwable failure=error.getCause();
+            try {reportAlarmPackageFailure(failure);} catch(Throwable ignored){ /* Keep original failure. */ }
+            throw failure;
+        }
     }
 }

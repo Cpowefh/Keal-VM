@@ -65,15 +65,15 @@ int main(int argc,char **argv){
  void *color_helper=dlopen("libcolorproxy.so",RTLD_NOW|RTLD_LOCAL);if(!color_helper)fprintf(stderr,"COLOR_HELPER_DLOPEN_FAILED %s\n",dlerror());assert(color_helper);
  void (*color_proxy)(void*,int64_t)=(void*)dlsym(color_helper,"guest_test_original_color_proxy");assert(color_proxy);unsigned color_fd_base=count_entries("/proc/self/fd");color_proxy(client.object,display_id);assert(count_entries("/proc/self/fd")==color_fd_base);
  /* Bad Parcel transport must fail before ANY HAL setter/query is invoked. */
- for(unsigned repeat=0;repeat<32;repeat++)for(unsigned method=0;method<4;method++)for(unsigned variant=0;variant<2;variant++){
-  unsigned codes[]={7,19,24,35};unsigned code=codes[method];assert(AIBinder_prepareTransaction(client_ref,&in)==0);
+ for(unsigned repeat=0;repeat<32;repeat++)for(unsigned method=0;method<7;method++)for(unsigned variant=0;variant<2;variant++){
+  unsigned codes[]={7,19,24,35,10,21,25};unsigned code=codes[method];assert(AIBinder_prepareTransaction(client_ref,&in)==0);
   if(variant){assert(AParcel_writeInt64(in,display_id)==0);if(code==24||code==35)assert(AParcel_writeInt32(in,0)==0);if(code==35)assert(AParcel_writeInt32(in,0)==0);assert(AParcel_writeInt32(in,0x1234)==0);}
   out=NULL;assert(transact(client_ref,code,&in,&out)==STATUS_BAD_VALUE);if(in)AParcel_delete(in);if(out)AParcel_delete(out);
  }
  assert(count_entries("/proc/self/fd")==color_fd_base);
  int dump_pipe[2];assert(pipe(dump_pipe)==0&&AIBinder_dump(client_ref,dump_pipe[1],NULL,0)==0);close(dump_pipe[1]);char text[16384];ssize_t got=read(dump_pipe[0],text,sizeof(text)-1);assert(got>0);text[got]=0;close(dump_pipe[0]);char *row=strstr(text,"KEAL_VM_COMPOSER_COLOR_RESULTS ");unsigned long long corrections,attributes,colors,hdrs,sets;
  assert(row&&sscanf(row,"KEAL_VM_COMPOSER_COLOR_RESULTS software_native_passthrough_defaults=%llu actual_attribute_calls=%llu actual_color_queries=%llu actual_HDR_queries=%llu actual_setColorMode_calls=%llu",&corrections,&attributes,&colors,&hdrs,&sets)==5);assert(corrections==1&&attributes==1&&colors==320&&hdrs==64&&sets==32);
- printf("GUEST_COMPOSER_COLOR_API_CORRECTION_OK software_native_passthrough_defaults=%llu actual_original_attribute_calls=%llu actual_original_color_queries=%llu actual_original_HDR_queries=%llu actual_original_setColorMode_calls=%llu malformed_Parcels_rejected=256 exact_client_FD_baseline=yes explicit_software_native_passthrough=yes original_driver_hardware_color_capability_claim=no guest_ELF_unchanged=yes registry=no desktop_verified=no\n",corrections,attributes,colors,hdrs,sets);
+ printf("GUEST_COMPOSER_COLOR_API_CORRECTION_OK software_native_passthrough_defaults=%llu actual_original_attribute_calls=%llu actual_original_color_queries=%llu actual_original_HDR_queries=%llu actual_original_setColorMode_calls=%llu malformed_Parcels_rejected=448 exact_client_FD_baseline=yes explicit_software_native_passthrough=yes original_driver_hardware_color_capability_claim=no guest_ELF_unchanged=yes registry=no desktop_verified=no\n",corrections,attributes,colors,hdrs,sets);
  dlclose(color_helper);
  int32_t max_virtual=-1;status_ok(invoke(lib,"_ZN4aidl7android8hardware8graphics9composer316BpComposerClient25getMaxVirtualDisplayCountEPi",client.object,(uintptr_t)&max_virtual,0,0,0));assert(max_virtual==0);
  for(unsigned i=0;i<64;i++){int64_t layer=-1;status_ok(invoke(lib,"_ZN4aidl7android8hardware8graphics9composer316BpComposerClient11createLayerEliPl",client.object,(uintptr_t)display_id,4,(uintptr_t)&layer,0));assert(layer>=0);status_ok(invoke(lib,"_ZN4aidl7android8hardware8graphics9composer316BpComposerClient12destroyLayerEll",client.object,(uintptr_t)display_id,(uintptr_t)layer,0,0));}

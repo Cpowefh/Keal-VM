@@ -11,6 +11,7 @@ class GuestRuntime(@Suppress("UNUSED_PARAMETER") context: Context) {
     external fun nativeUnpackBootArchive(archive: String, destination: String): Int
     external fun nativePublishNoReplace(source: String, destination: String): Int
     external fun nativeSetDisplaySurface(surface: Surface?)
+    external fun nativeSwapGuestFrame(sequence: Long, generation: Long): Int
     external fun nativeDisplayStats(): String
     external fun nativeCopyDisplayFrameDirect(output: java.nio.ByteBuffer?,metadata: LongArray,knownSequence: Long,knownGeneration: Long): Int
     external fun nativeCopyDisplayFrame(output: ByteArray,metadata: LongArray): Int

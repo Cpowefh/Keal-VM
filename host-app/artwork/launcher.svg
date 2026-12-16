@@ -1,28 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>Keal-VM · Clear K</title>
-  <desc>蓝青渐变、柔和顶光与轻微悬浮的白色几何 K；保留原稿 10 度倾斜，减少阴影浑浊感。</desc>
-  <defs>
-    <linearGradient id="fullBgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#3978F3"/>
-      <stop offset="100%" stop-color="#16C9DF"/>
-    </linearGradient>
-    <radialGradient id="topLight" cx="24%" cy="8%" r="86%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.20"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="glyphGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#EAFBFF"/>
-    </linearGradient>
-    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="9" stdDeviation="11" flood-color="#074BA6" flood-opacity="0.24"/>
-    </filter>
-  </defs>
-  <rect x="0" y="0" width="512" height="512" rx="115" ry="115" fill="url(#fullBgGradient)"/>
-  <rect x="0" y="0" width="512" height="512" rx="115" ry="115" fill="url(#topLight)"/>
-  <g transform="rotate(10 256 256)" filter="url(#softShadow)" stroke="url(#glyphGradient)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M 180 151 L 180 361"/>
-    <path d="M 331 151 L 180 256"/>
-    <path d="M 180 256 L 331 361"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <title>Keal-Vm · 双窗</title>
+  <rect width="108" height="108" fill="#FFFFFF"/>
+  <g fill="none" stroke="#3482FF" stroke-width="4.32" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M36.9 61.2 C34.2 60.3 33.3 57.6 33.3 54 V43.2 C33.3 37.8 36 35.1 41.4 35.1 H55.8 C59.4 35.1 62.1 36 63 38.7"/>
+    <path d="M44.1 54.9 C44.1 49.5 46.8 46.8 52.2 46.8 H66.6 C72 46.8 74.7 49.5 74.7 54.9 V64.8 C74.7 70.2 72 72.9 66.6 72.9 H52.2 C46.8 72.9 44.1 70.2 44.1 64.8 Z"/>
   </g>
 </svg>

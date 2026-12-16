@@ -33,7 +33,7 @@
                     if(pm==null||!pm.getClass().getName().equals("com.android.server.pm.PackageManagerService"))throw new IOException("Unexpected PMS owner");
                     final Field wizard=pm.getClass().getDeclaredField("mSetupWizardPackage");wizard.setAccessible(true);
                     Object adapter=Proxy.newProxyInstance(iface.getClassLoader(),new Class<?>[]{iface},(proxy,method,args)->{
-                        if(method.getName().equals("toString"))return "Keal-VMOriginalProviderMetadataClient";
+                        if(method.getName().equals("toString"))return "KealVMOriginalProviderMetadataClient";
                         if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
                         if(method.getName().equals("equals"))return proxy==args[0];
                         try {
@@ -41,7 +41,7 @@
                             if(ProviderMetadataGate.permits(Thread.currentThread()==main,Binder.getCallingPid()==pid,Binder.getCallingUid()==uid,actualOwner,actualOwner,method.getName(),args==null?0:args.length,Thread.currentThread().getStackTrace())){
                                 Object selected=wizard.get(pm);
                                 if(selected!=null&&!(selected instanceof String))throw new IOException("Original selected setup wizard type mismatch");
-                                System.err.println("VERSE_PROVIDER_SETUP_METADATA original_PMS_selected_value="+selected+" original_live_owner_verified=yes caller_pid="+pid+" caller_uid="+uid+" public_system_UID_check_unchanged=yes no_permission_grant=yes metadata_read_only=yes");System.err.flush();return selected;
+                                System.err.println("KealVM_PROVIDER_SETUP_METADATA original_PMS_selected_value="+selected+" original_live_owner_verified=yes caller_pid="+pid+" caller_uid="+uid+" public_system_UID_check_unchanged=yes no_permission_grant=yes metadata_read_only=yes");System.err.flush();return selected;
                             }
                             return method.invoke(original,args);
                         }catch(InvocationTargetException error){throw error.getCause();}
@@ -54,9 +54,9 @@
                         Field client=manager.getClass().getDeclaredField("mPM");client.setAccessible(true);Object before=client.get(manager);
                         if(before!=original&&before!=adapter)throw new IOException("System context package client owner mismatch");client.set(manager,adapter);
                     }
-                    System.err.println("VERSE_PROVIDER_METADATA_CLIENT_INSTALLED registered_package_service_unchanged=yes actual_UID_unchanged=yes all_nonmatching_calls_delegate=yes");System.err.flush();return;
+                    System.err.println("KealVM_PROVIDER_METADATA_CLIENT_INSTALLED registered_package_service_unchanged=yes actual_UID_unchanged=yes all_nonmatching_calls_delegate=yes");System.err.flush();return;
                 }
-                System.err.println("VERSE_PROVIDER_METADATA_CLIENT_DEADLINE no_ready_claim=yes");
-            }catch(Throwable failure){System.err.println("VERSE_PROVIDER_METADATA_CLIENT_FAILED no_ready_claim=yes");failure.printStackTrace(System.err);System.err.flush();}
+                System.err.println("KealVM_PROVIDER_METADATA_CLIENT_DEADLINE no_ready_claim=yes");
+            }catch(Throwable failure){System.err.println("KealVM_PROVIDER_METADATA_CLIENT_FAILED no_ready_claim=yes");failure.printStackTrace(System.err);System.err.flush();}
         },"keal_vm-provider-metadata-client");installer.setDaemon(true);installer.start();
     }

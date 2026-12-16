@@ -21,7 +21,7 @@
             Object parseInput=Class.forName("android.content.pm.parsing.result.ParseTypeImpl").getDeclaredMethod("forParsingWithoutPlatformCompat").invoke(null);
             Object callback=Proxy.newProxyInstance(callbackType.getClassLoader(),new Class<?>[]{callbackType},(proxy,method,args)->{
                 String operation=method.getName();
-                if(operation.equals("toString"))return "Keal-VMOriginalCoreParserCallbacks";
+                if(operation.equals("toString"))return "KealVMOriginalCoreParserCallbacks";
                 if(operation.equals("hashCode"))return System.identityHashCode(proxy);
                 if(operation.equals("equals"))return proxy==args[0];
                 if(operation.equals("startParsingPackage")){

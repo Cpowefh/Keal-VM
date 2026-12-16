@@ -7,8 +7,56 @@
 #include "../host-app/src/main/cpp/vm_boot.c"
 extern char **environ;
 static void *stop(void *unused){(void)unused;usleep(100000);Java_keal_vm_GuestRuntime_nativeStopBootAttempt(NULL,NULL);return NULL;}
+static void stop_observation_test(void){
+ pid_t child=fork();assert(child>=0);if(child==0)_exit(17);
+ siginfo_t info={0};assert(!waitid(P_PID,(id_t)child,&info,WEXITED|WNOWAIT)&&info.si_pid==child);
+ // Reuse this retained PID for each category; no signals or PID guesses.
+ owned_broker_pid=owned_composer_pid=owned_health_pid=child;
+ boot_child before={0},after={0};keal_vm_boot_cancel=0;
+ assert(!observe_boot_children(&before,1,0)&&before.broker_failed&&before.display_failed&&before.health_failed);
+ keal_vm_boot_cancel=1;
+ assert(observe_boot_children(&after,1,0)&&!after.broker_failed&&!after.display_failed&&!after.health_failed);
+ assert(observe_boot_children(&before,1,0)&&before.broker_failed&&before.display_failed&&before.health_failed);
+ owned_broker_pid=owned_composer_pid=owned_health_pid=0;
+ int status;assert(waitpid(child,&status,0)==child&&WIFEXITED(status)&&WEXITSTATUS(status)==17);
+ Java_keal_vm_GuestRuntime_nativeResetBootCancellation(NULL,NULL);
+ puts("SUPERVISOR_CANCEL_OBSERVATION_OK stop_induced_faults=no prior_faults_preserved=yes");
+}
+static void alarm_uid_test(const char *err){
+ boot_child child={.pid=517,.valid=1,.status=SIGKILL};
+ char marker[256],cause[256];
+ snprintf(marker,sizeof(marker),"KEAL_ALARM_UID_CONFLICT pid=517 caller_uid=%u package=android installed=yes isSameApp=false original_exception_retained=yes desktop_verified=no\n",getuid());
+ snprintf(cause,sizeof(cause),"Caused by: java.lang.SecurityException: Permission Denial: getIntentSender() from pid=517, uid=%u is not allowed to send as package android\n",getuid());
+ const char *fatal="E AndroidRuntime: FATAL EXCEPTION: main\n",*pid="PID: 517\n";
+ const char *service="java.lang.RuntimeException: Failed to start service com.android.server.alarm.AlarmManagerService: onStart threw an exception\n";
+ for(int test=0;test<14;test++){
+  FILE *f=fopen(err,"w");assert(f);
+  fputs("E AlarmManagerService: timerfd_create(8) failed: Operation not permitted\n",f);
+  if(test==1)fputs(fatal,f);
+  if(test==2)fputs("not_marker ",f);
+  if(test!=3)fputs(marker,f);
+  if(test==4)for(int i=0;i<40;i++)fputs("noise\n",f);
+  fputs(test==5?"E AndroidRuntime: FATAL EXCEPTION: worker\n":fatal,f);
+  fputs(test==6?"PID: 518\n":pid,f);
+  fputs(test==7?"java.lang.RuntimeException: other service\n":service,f);
+  fputs("\tat com.android.server.SystemServer.main(SystemServer.java:683)\n",f);
+  if(test==8)fputs("Caused by: java.io.IOException: unrelated\n",f);
+  if(test!=9)fputs(cause,f);
+  assert(!fclose(f));
+  boot_child current=child;
+  if(test==10)current.pid++;
+  if(test==11)current.valid=0;
+  if(test==12)current.cancelled=1;
+  if(test==13)current.broker_failed=1;
+  const char *actual=verdict(current,err);
+  assert(!strcmp(actual,!test?"BLOCKED_ALARM_PACKAGE_UID":test==12?"CANCELLED":test==13?"FAILED_PRIVATE_BROKER":"FAILED_FATAL"));
+ }
+ puts("SUPERVISOR_ALARM_UID_OK cases=14 fatal_and_observer_required=yes desktop_verified=no");
+}
 int main(int argc,char **argv){
+ stop_observation_test();
  assert(argc==2);char out[4096],err[4096];snprintf(out,sizeof(out),"%s/supervisor.stdout",argv[1]);snprintf(err,sizeof(err),"%s/supervisor.stderr",argv[1]);
+ alarm_uid_test(err);
  char *ok[]={"sh","-c","echo FULL_ANDROID_BOOT_OK; exit 0",NULL};
  keal_vm_boot_cancel=0;boot_child c=capture("/system/bin/sh",ok,environ,out,err,2000);assert(c.valid&&WIFEXITED(c.status)&&WEXITSTATUS(c.status)==0);assert(!strcmp(verdict(c,err),"EXITED_UNVERIFIED"));
  char *gate[]={"sh","-c","echo GUEST_BOOT_IPC_BLOCKED >&2; exit 122",NULL};c=capture("/system/bin/sh",gate,environ,out,err,2000);assert(!strcmp(verdict(c,err),"BLOCKED_PRIVATE_BINDER"));assert(!c.timed_out);

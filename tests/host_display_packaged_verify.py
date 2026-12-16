@@ -8,14 +8,20 @@ D=a.work_dir.resolve();D.mkdir(parents=True,exist_ok=True);APK=R/'build-manual/K
 result={'scope':'exact signed APK static DEX/ELF linkage, not App UID/GPU runtime acceptance','guest_GPU_acceleration_verified':False,'desktop_verified':False}
 try:
  with zipfile.ZipFile(APK) as z:
-  (W/'classes.dex').write_bytes(z.read('classes.dex'))
+  dex=[]
+  for name in z.namelist():
+   if name.startswith('classes') and name.endswith('.dex') and '/' not in name:
+    data=z.read(name)
+    if b'Lkeal/vm/' in data:
+     (W/name).write_bytes(data);dex.append(str(W/name))
+  assert dex
   (W/'libkeal_vm.so').write_bytes(z.read('lib/arm64-v8a/libkeal_vm.so'))
  result['apk_sha256']=hashlib.file_digest(APK.open('rb'),'sha256').hexdigest()
  symbols=subprocess.check_output(['nm','-D','--defined-only',str(W/'libkeal_vm.so')],text=True)
  assert ' T Java_keal_vm_GuestRuntime_nativeCopyDisplayFrameDirect\n' in symbols
- wanted=['GuestGlesView$Painter','GuestGlesView','MainActivity','MainActivity$frameTick$1','RunController','GraphicsInstaller','GraphicsPayloadPolicy']
+ wanted=['GuestGlesView$Painter','GuestGlesView','MainActivity','GuestDisplay','RunController','GraphicsInstaller','GraphicsPayloadPolicy']
  sections={name:[] for name in wanted};active=None
- p=subprocess.Popen([str(R/'.toolchain/android-sdk/build-tools/35.0.0/dexdump'),'-d',str(W/'classes.dex')],stdout=subprocess.PIPE,text=True)
+ p=subprocess.Popen([str(R/'.toolchain/android-sdk/build-tools/35.0.0/dexdump'),'-d',*dex],stdout=subprocess.PIPE,text=True,errors='replace')
  for line in p.stdout:
   if line.startswith('Class #'):active=None
   if 'Class descriptor' in line:
@@ -27,9 +33,13 @@ try:
  painter=text['GuestGlesView$Painter'];assert 'copyGraphicsFrameDirect:' in painter and 'copyGraphicsFrame:(' not in painter
  for method in ['glTexImage2D','glTexSubImage2D','glDrawArrays']:assert method in painter
  assert 'Ljava/nio/ByteBuffer;.allocateDirect:' in painter and 'Ljava/nio/ByteBuffer;.put:([B' not in painter
- assert 'Lkeal/vm/RunController;.copyGraphicsFrameDirect:' in text['GuestGlesView']
- assert 'Lkeal/vm/GuestGlesView;.requestGuestRender:' in text['MainActivity$frameTick$1']
- assert 'Landroid/view/Choreographer;.postFrameCallback:' in text['MainActivity$frameTick$1']
+ assert 'Lkeal/vm/RunController;.copyGraphicsFrameDirect:' in text['GuestDisplay']
+ assert 'Lkeal/vm/RunController;.swapGuestFrame:' in painter
+ assert 'Lkeal/vm/GuestRuntime;.nativeSwapGuestFrame:' in text['RunController']
+ assert ' T Java_keal_vm_GuestRuntime_nativeSwapGuestFrame\n' in symbols
+ assert 'eglSwapBuffers' in subprocess.check_output(['nm','-D',str(W/'libkeal_vm.so')],text=True)
+ assert 'Lkeal/vm/GuestGlesView;.requestRender:' in text['GuestDisplay']
+ assert 'Landroid/view/Choreographer;.postFrameCallback:' in text['GuestDisplay']
  assert 'Lkeal/vm/GuestRuntime;.nativeCopyDisplayFrameDirect:' in text['RunController']
  assert 'Lkeal/vm/GraphicsPayloadPolicy;.permits:' in text['GraphicsInstaller']
  assert 'vendor/bin/hw/android.hardware.power-service.example' in text['GraphicsPayloadPolicy']

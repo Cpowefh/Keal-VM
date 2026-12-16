@@ -40,7 +40,7 @@ public final class DiagnosticBundleTest {
             Path legacy = Files.createDirectory(run.resolve("framework-test"));
             Files.writeString(legacy.resolve("art_stderr.log"), "LEGACY_NESTED_DO_NOT_EXPORT");
             String bundle = export(run);
-            check(bundle.startsWith("Keal-VM current-run diagnostics\n"), "software identity header");
+            check(bundle.startsWith("Keal-Vm current-run diagnostics\n"), "software identity header");
             check(bundle.contains("Scope: one selected run only"), "current-run scope");
             check(bundle.contains(complete), "large UTF-8 stderr must be byte-for-byte complete");
             check(bundle.contains("===== BEGIN boot_stderr.log ====="), "selected file label");
@@ -89,6 +89,6 @@ public final class DiagnosticBundleTest {
                 for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
             }
         }
-        System.out.println("PASS: Keal-VM current-run identity, full UTF-8 stderr, current-only known-file export, missing-run and symlink rejection, I/O propagation and scoped cleanup");
+        System.out.println("PASS: Keal-Vm current-run identity, full UTF-8 stderr, current-only known-file export, missing-run and symlink rejection, I/O propagation and scoped cleanup");
     }
 }

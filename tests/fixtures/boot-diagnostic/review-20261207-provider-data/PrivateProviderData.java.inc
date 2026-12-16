@@ -18,7 +18,7 @@
             if(user<0)throw new IOException("Original user ID negative");
             for(String family:new String[]{"data/user_de/","data/user/"}){
                 File current=PrivateRuntimeDirectory.ensure(root,family+user+"/"+name);
-                System.err.println("VERSE_PRIVATE_PROVIDER_DATA actual_path="+current+" actual_fs_uid="+android.os.Process.myUid()+" original_package="+name+" original_user="+user+" original_APK_sha256="+hash(original)+" initialization_owner=host_App_private_runtime installd_success_claim=no guest_chown=no encryption_emulated=no database_created=no");System.err.flush();
+                System.err.println("KealVM_PRIVATE_PROVIDER_DATA actual_path="+current+" actual_fs_uid="+android.os.Process.myUid()+" original_package="+name+" original_user="+user+" original_APK_sha256="+hash(original)+" initialization_owner=host_App_private_runtime installd_success_claim=no guest_chown=no encryption_emulated=no database_created=no");System.err.flush();
             }
         }
     }

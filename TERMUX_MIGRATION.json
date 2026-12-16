@@ -1,0 +1,34 @@
+{
+  "destination": "/data/data/com.termux/files/home/Keal-VM",
+  "native_Termux": true,
+  "proot_required_for_normal_builds": false,
+  "original_workspace_retained": true,
+  "original_source_root": "/workspace/Keal-VM",
+  "transfer_archive_SHA256_verified": true,
+  "original_signing_key_verified_and_private": true,
+  "signer_unchanged": true,
+  "apk_private_Termux_dependencies_absent": true,
+  "runtime_regressions": {
+    "core": true,
+    "properties": true,
+    "clock": true,
+    "full_boot_boundary": "BLOCKED_PRIVATE_BINDER"
+  },
+  "native_full_build_seconds": 55.051,
+  "metadata_scan_median_speed_ratio": 50.77,
+  "not_an_APK_runtime_speed_claim": true,
+  "apk": "/data/data/com.termux/files/home/Keal-VM/build-manual/Keal-VM-signed.apk",
+  "apk_sha256": "a105e48b1e80d0b493a0fb6bb46b026937e5a7a6ac2c0c877bfd9e28905f1f30",
+  "actual_final_APK_zipalign_check_passed": true,
+  "full_Android_boot_verified": false,
+  "installed_app_retest_performed": false,
+  "toolchain": {
+    "native_clang": "21.1.8",
+    "NDK_headers_and_CRT": "30.0.15729638 API35",
+    "native_JDK": "21.0.13.1",
+    "native_aapt2": "Android16.0.0_r4",
+    "D8_and_apksigner": "original SDK35 Java jars"
+  },
+  "canonical_build_command": "bash scripts/build_manual.sh",
+  "canonical_regression_command": "bash scripts/run_termux_regressions.sh"
+}

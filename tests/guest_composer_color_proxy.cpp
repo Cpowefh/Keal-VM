@@ -14,6 +14,9 @@
 #include <android/binder_status.h>
 namespace aidl::android::hardware::graphics::common {enum class Hdr:int32_t{DOLBY_VISION=1,HDR10=2,HLG=3,HDR10_PLUS=4};}
 namespace aidl::android::hardware::graphics::composer3 {
+enum class DisplayCapability:int32_t{};
+enum class PerFrameMetadataKey:int32_t{};
+enum class ContentType:int32_t{};
 enum class ColorMode:int32_t{NATIVE=0};
 enum class RenderIntent:int32_t{COLORIMETRIC=0,ENHANCE=1,TONE_MAP_COLORIMETRIC=2,TONE_MAP_ENHANCE=3};
 /* Original scalar/data field offsets are pinned by its exported codec: vector
@@ -34,6 +37,15 @@ extern "C" void guest_test_original_color_proxy(void *object,int64_t display){
  constexpr auto intents_method="_ZN4aidl7android8hardware8graphics9composer316BpComposerClient16getRenderIntentsElNS3_9ColorModeEPNSt3__16vectorINS3_12RenderIntentENS6_9allocatorIS8_EEEE";
  constexpr auto hdr_method="_ZN4aidl7android8hardware8graphics9composer316BpComposerClient18getHdrCapabilitiesElPNS3_15HdrCapabilitiesE";
  constexpr auto set_method="_ZN4aidl7android8hardware8graphics9composer316BpComposerClient12setColorModeElNS3_9ColorModeENS3_12RenderIntentE";
+ auto empty=[&](const char *method,auto &values){
+  ok(invoke(lib,method,object,display,reinterpret_cast<uintptr_t>(&values)));assert(values.empty());
+  error(invoke(lib,method,object,display+999,reinterpret_cast<uintptr_t>(&values)),2);
+ };
+ std::vector<DisplayCapability> caps(1);std::vector<PerFrameMetadataKey> keys(1);std::vector<ContentType> types(1);
+ empty("_ZN4aidl7android8hardware8graphics9composer316BpComposerClient22getDisplayCapabilitiesElPNSt3__16vectorINS3_17DisplayCapabilityENS5_9allocatorIS7_EEEE",caps);
+ empty("_ZN4aidl7android8hardware8graphics9composer316BpComposerClient23getPerFrameMetadataKeysElPNSt3__16vectorINS3_19PerFrameMetadataKeyENS5_9allocatorIS7_EEEE",keys);
+ empty("_ZN4aidl7android8hardware8graphics9composer316BpComposerClient24getSupportedContentTypesElPNSt3__16vectorINS3_11ContentTypeENS5_9allocatorIS7_EEEE",types);
+ puts("COMPOSER_ENUM_OK original_proxy=yes capabilities=0 metadata_keys=0 content_types=0 bad_display_rejected=3 desktop_verified=no");
  unsigned queries=0,sets=0,rejected=0;
  for(unsigned repeat=0;repeat<32;repeat++){
   std::vector<ColorMode> modes;ok(invoke(lib,modes_method,object,display,reinterpret_cast<uintptr_t>(&modes)));queries++;assert(modes.size()==1&&modes[0]==ColorMode::NATIVE);

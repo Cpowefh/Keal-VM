@@ -44,7 +44,7 @@
         final Method lookup=Class.forName("android.os.ServiceManager").getDeclaredMethod("checkService",String.class);
         final Method asInterface=Class.forName("android.permission.IPermissionManager$Stub").getDeclaredMethod("asInterface",IBinder.class);
         Object adapter=Proxy.newProxyInstance(iface.getClassLoader(),new Class<?>[]{iface},(proxy,method,args)->{
-            if(method.getName().equals("toString"))return "Keal-VMDevelopmentPIDSelfUserReadClient";
+            if(method.getName().equals("toString"))return "KealVMDevelopmentPIDSelfUserReadClient";
             if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
             if(method.getName().equals("equals"))return proxy==args[0];
             try {

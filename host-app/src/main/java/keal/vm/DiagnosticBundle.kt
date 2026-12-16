@@ -16,7 +16,7 @@ object DiagnosticBundle {
     @JvmStatic @Throws(IOException::class)
     fun write(out: OutputStream,run: File?,metadata: String) {
         if(run==null || !File(run,"run.properties").isFile) throw IOException("没有可导出的本次运行记录")
-        text(out,"Keal-VM current-run diagnostics\nScope: one selected run only; no mixed historical test versions; full raw files are streamed.\n$metadata\n")
+        text(out,"Keal-Vm current-run diagnostics\nScope: one selected run only; no mixed historical test versions; full raw files are streamed.\n$metadata\n")
         appendFile(out,File(run,"run.properties"),"run.properties"); appendFile(out,File(run,SESSION_FILE),SESSION_FILE)
         for(name in BOOT_FILES+arrayOf("private_binder_stdout.log","private_binder_stderr.log","private_binder_report.txt")) {
             val file=File(run,name); if(Files.exists(file.toPath(),NOFOLLOW_LINKS)) appendFile(out,file,name)

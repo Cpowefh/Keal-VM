@@ -3,11 +3,15 @@
 from pathlib import Path
 import hashlib,json,os,shlex,shutil,subprocess,sys,tempfile,time
 R=Path(__file__).resolve().parents[1]
-SKIP={'.git','.toolchain','diagnostics','build','build-manual','build-assets','.gradle','.cxx','redroid15','rootfs','target','__pycache__','.pytest_cache'}
+SKIP={'.git','.toolchain','diagnostics','build','build-manual','build-assets','.gradle','.cxx','redroid15','rootfs','aosp','reference','minimal-elf','target','__pycache__','.pytest_cache'}
 def main():
  started=time.time();results=[]
  with tempfile.TemporaryDirectory(prefix='keal-source-') as temp:
-  work=Path(temp);r=work/'relocated source snapshot';shutil.copytree(R,r,ignore=lambda path,names:[n for n in names if n in SKIP])
+  work=Path(temp);r=work/'relocated source snapshot'
+  if any(os.path.lexists(R/name) for name in ('.keys','.ssh','.env')):
+   raise SystemExit('Expected a source-only snapshot; private inputs present. Refusing to copy the developer workspace.')
+  shutil.copytree(R,r,symlinks=True,ignore=lambda path,names:[n for n in names if n in SKIP])
+  if any(p.is_symlink() for p in r.rglob('*')):raise SystemExit('Symlink in relocated source snapshot; refusing to run tests.')
   def run(tag,args):
    proc=subprocess.run(list(map(str,args)),cwd=work,capture_output=True,text=True,timeout=120,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))
    item={'test':tag,'success':proc.returncode==0,'returncode':proc.returncode,'stdout':proc.stdout[-12000:],'stderr':proc.stderr[-12000:]};results.append(item)
@@ -17,9 +21,9 @@ def main():
   for name in ['source_identity_test.py','repack_boot_test.py','clean_diagnostics_test.py','managed_test_artifacts_test.py','launcher_icon_test.py','diagnostic_fixture_lock_test.py','private_ipc_fixture_lock_test.py','export_candidate_gate_test.py']:
    run(name,[sys.executable,r/'tests'/name])
   cpp=r/'host-app/src/main/cpp';cc=shlex.split(os.environ.get('CC','clang'))
-  for name in ['private_transport_contract.c','guest_composer_fence_policy_unit.c','guest_composer_present_policy_unit.c','guest_composer_color_policy_unit.c','installd_private_parents_test.c']:
+  for name in ['private_transport_contract.c','guest_composer_fence_policy_unit.c','guest_composer_present_policy_unit.c','guest_composer_color_policy_unit.c','guest_composer_cpu_stream_unit.c','installd_private_parents_test.c']:
    binary=work/Path(name).stem
-   if run(name+' compile',[*cc,'-std=c11','-D_GNU_SOURCE','-O2','-Wall','-Wextra','-I'+str(cpp),r/'tests'/name,'-ldl','-lm','-o',binary]):
+   if run(name+' compile',[*cc,'-std=c11','-D_GNU_SOURCE','-O2','-Wall','-Wextra','-pthread','-I'+str(cpp),r/'tests'/name,'-ldl','-lm','-o',binary]):
     run(name+' execute',[binary,*([work] if name=='installd_private_parents_test.c' else [])])
   binary=work/'property-temp-prefix-test'
   if run('property_temp_prefix_test.c compile',[*cc,'-std=c11','-D_GNU_SOURCE','-O2','-Wall','-Wextra','-ffunction-sections','-fdata-sections','-Wl,--gc-sections','-I'+str(cpp),r/'tests/property_temp_prefix_test.c','-o',binary]):

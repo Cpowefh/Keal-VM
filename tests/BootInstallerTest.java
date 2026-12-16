@@ -33,6 +33,18 @@ public final class BootInstallerTest {
         catch(IOException expected){if(!expected.getMessage().contains("HASH_MISMATCH"))throw expected;}
         if(calls.get()!=1)throw new AssertionError("invalid archive reached native extraction");
         Path good=guest.resolve("boot-root"),rollback=guest.resolve(".boot-previous-v9");
+        Path anr=good.resolve("data/anr");
+        if(!Files.isDirectory(anr))throw new AssertionError("fresh ANR missing");
+        Files.delete(anr);BootInstaller.install(guest.toFile(),cache.toFile(),assets(hash),extractor);
+        if(!Files.isDirectory(anr)||calls.get()!=1)throw new AssertionError("ANR migration failed");
+        Files.writeString(anr.resolve("keep"),"existing");
+        BootInstaller.install(guest.toFile(),cache.toFile(),assets(hash),extractor);
+        if(!Files.readString(anr.resolve("keep")).equals("existing"))throw new AssertionError("ANR lost");
+        Files.delete(anr.resolve("keep"));Files.delete(anr);Files.createSymbolicLink(anr,base);
+        try { BootInstaller.install(guest.toFile(),cache.toFile(),assets(hash),extractor);throw new AssertionError("ANR symlink followed"); }
+        catch(IOException expected){if(!expected.getMessage().contains("Invalid runtime directory"))throw expected;}
+        Files.delete(anr);
+        System.out.println("ANR_DIR_OK fresh=yes cached_repair=yes existing_kept=yes symlink_rejected=yes desktop_verified=no");
         Files.move(good,rollback);Files.createDirectory(guest.resolve(".boot-staging-v9"));Files.writeString(guest.resolve(".boot-staging-v9/stale"),"partial");
         BootInstaller.install(guest.toFile(),cache.toFile(),assets(hash),extractor);
         if(calls.get()!=1||!Files.isDirectory(good)||Files.exists(rollback)||Files.exists(guest.resolve(".boot-staging-v9")))throw new AssertionError("interrupted activation recovery failed");
@@ -40,6 +52,16 @@ public final class BootInstallerTest {
         try{BootInstaller.install(old.getParent().toFile(),cache.toFile(),assets(hash),(a,d)->-1);throw new AssertionError("failed native extraction accepted");}
         catch(IOException expected){if(!expected.getMessage().contains("STREAMING_UNPACK_FAILED"))throw expected;}
         if(!Files.readString(old.resolve("sentinel")).equals("preserve"))throw new AssertionError("previous boot root destroyed on failure");
+        try {
+            BootInstaller.install(old.getParent().toFile(),cache.toFile(),assets(hash),(a,d)->{
+                fixture(a,d);Thread.currentThread().interrupt();return -1;
+            });
+            throw new AssertionError("interrupted native extraction was published");
+        } catch(java.io.InterruptedIOException expected){
+            if(!Thread.currentThread().isInterrupted())throw new AssertionError("lost cancellation");
+        } finally {Thread.interrupted();}
+        if(!Files.readString(old.resolve("sentinel")).equals("preserve") || Files.exists(old.getParent().resolve(".boot-staging-v9"))
+                || Files.exists(cache.resolve("boot-rootfs.tar.gz")))throw new AssertionError("cancelled staging not rolled back");
         Thread.currentThread().interrupt();
         try{BootInstaller.install(base.resolve("cancel").toFile(),cache.toFile(),assets(hash),extractor);throw new AssertionError("cancellation ignored");}
         catch(java.io.InterruptedIOException expected){}finally{Thread.interrupted();}

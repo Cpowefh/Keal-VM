@@ -10,7 +10,7 @@
             Object parseInput=Class.forName("android.content.pm.parsing.result.ParseTypeImpl").getDeclaredMethod("forParsingWithoutPlatformCompat").invoke(null);
             Object callback=Proxy.newProxyInstance(callbackType.getClassLoader(),new Class<?>[]{callbackType},(proxy,method,args)->{
                 String operation=method.getName();
-                if(operation.equals("toString"))return "Keal-VMOriginalCoreParserCallbacks";
+                if(operation.equals("toString"))return "KealVMOriginalCoreParserCallbacks";
                 if(operation.equals("hashCode"))return System.identityHashCode(proxy);
                 if(operation.equals("equals"))return proxy==args[0];
                 if(operation.equals("startParsingPackage")){
@@ -40,7 +40,7 @@
             // This is a new private-runtime metadata association to the actual
             // execution owner, not a kernel UID override or fabricated 1000.
             core.uid=stat.st_uid;
-            System.err.println("VERSE_CORE_MANIFEST_PARSED sha256="+hash(apk)+" original_modern_parser=yes package="+core.packageName+" target_sdk="+core.targetSdkVersion+" actual_file_process_uid="+ownerUid+" real_split_permissions="+splitPermissions.size()+" kernel_identity_overrides=no package_registry_placeholder=no");System.err.flush();
+            System.err.println("KealVM_CORE_MANIFEST_PARSED sha256="+hash(apk)+" original_modern_parser=yes package="+core.packageName+" target_sdk="+core.targetSdkVersion+" actual_file_process_uid="+ownerUid+" real_split_permissions="+splitPermissions.size()+" kernel_identity_overrides=no package_registry_placeholder=no");System.err.flush();
             return core;
     }
     /** Adapt ONLY the process-local cache client; never replace the registered
@@ -61,7 +61,7 @@
         Class<?> platform=Class.forName("com.android.server.compat.PlatformCompat");
         Method evaluate=platform.getDeclaredMethod("isChangeEnabledInternal",long.class,android.content.pm.ApplicationInfo.class);evaluate.setAccessible(true);
         Object localClient=Proxy.newProxyInstance(iface.getClassLoader(),new Class<?>[]{iface},(proxy,method,args)->{
-            if(method.getName().equals("toString"))return "Keal-VMLocalCoreCompatClient";
+            if(method.getName().equals("toString"))return "KealVMLocalCoreCompatClient";
             if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
             if(method.getName().equals("equals"))return proxy==args[0];
             try {
@@ -71,16 +71,16 @@
                 if(packagePublished){
                     // Real PMS owns inventory now; discard this local adapter.
                     synchronized(cache){if(targetField.get(cache)==proxy)targetField.set(cache,original);}
-                    System.err.println("VERSE_CORE_COMPAT_HANDOFF actual_PMS_registered=yes original_concrete_service_restored=yes");System.err.flush();
+                    System.err.println("KealVM_CORE_COMPAT_HANDOFF actual_PMS_registered=yes original_concrete_service_restored=yes");System.err.flush();
                 }
                 if(!packagePublished&&method.getName().equals("isChangeEnabledByUid")&&args.length==2&&((Integer)args[1])==core.uid&&Binder.getCallingPid()==android.os.Process.myPid()&&Binder.getCallingUid()==core.uid){
                     enforce.invoke(original); // Original PermissionEnforcer, not an allow override.
                     boolean enabled=(Boolean)evaluate.invoke(original,((Long)args[0]).longValue(),new android.content.pm.ApplicationInfo(core));
-                    System.err.println("VERSE_CORE_COMPAT_EVALUATED change="+args[0]+" enabled="+enabled+" actual_uid="+core.uid+" actual_caller_pid="+Binder.getCallingPid()+" original_service_identity_unchanged=yes original_enforcer=yes original_calculator=yes source=parsed_original_core_apk package_inventory_fabricated=no");System.err.flush();return enabled;
+                    System.err.println("KealVM_CORE_COMPAT_EVALUATED change="+args[0]+" enabled="+enabled+" actual_uid="+core.uid+" actual_caller_pid="+Binder.getCallingPid()+" original_service_identity_unchanged=yes original_enforcer=yes original_calculator=yes source=parsed_original_core_apk package_inventory_fabricated=no");System.err.flush();return enabled;
                 }
                 return method.invoke(original,args);
             }catch(InvocationTargetException ex){throw ex.getCause();}
         });
         synchronized(cache){targetField.set(cache,localClient);}
-        System.err.println("VERSE_CORE_COMPAT_LOCAL_CLIENT_INSTALLED service_registration_untouched=yes nonself_queries=original fallback_after_real_PMS=yes permission_override=no");System.err.flush();
+        System.err.println("KealVM_CORE_COMPAT_LOCAL_CLIENT_INSTALLED service_registration_untouched=yes nonself_queries=original fallback_after_real_PMS=yes permission_override=no");System.err.flush();
     }

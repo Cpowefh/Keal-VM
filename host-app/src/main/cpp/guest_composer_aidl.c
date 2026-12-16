@@ -42,7 +42,9 @@ _Static_assert(sizeof(struct module)==248,"pinned original hardware module");
 _Static_assert(sizeof(struct device)==120,"pinned original hardware device");
 _Static_assert(sizeof(struct composer2)==136,"pinned original HWC2 dispatch");
 #define MAX_LAYERS 128
-#define COMPOSER_MAX_BUFFER_SLOTS 64u
+#define COMPOSER_MAX_TARGET_SLOTS 64u
+/* Pinned SurfaceFlinger requests one scratch slot in addition to 64 slots. */
+#define COMPOSER_MAX_LAYER_BUFFER_SLOTS 65u
 struct native_handle_wire {int32_t version,fds,ints,data[13];};
 struct target_slot {struct native_handle_wire wire;int used;};
 struct layer {uint64_t id;int used;unsigned slot_count;int active_slot;struct target_slot *buffers;};
@@ -50,7 +52,8 @@ struct hwc_region {size_t count;const void *rects;};
 _Static_assert(sizeof(struct native_handle_wire)==64,"fixed original stream envelope");
 #include "guest_composer_color_attributes.inc"
 #include "guest_composer_colors.inc"
-struct backend {struct color_attr_state color_attributes;struct composer_color_source colors;pthread_mutex_t lock;_Atomic unsigned references;struct device *raw;struct composer2 *hwc;AIBinder *callback;struct layer layers[MAX_LAYERS];struct target_slot targets[COMPOSER_MAX_BUFFER_SLOTS];unsigned target_bound,slot_count;uint64_t display;uint64_t actual_present_calls,actual_release_query_calls,observed_release_entries,observed_release_fds,observed_present_fds;int32_t vsync_period;unsigned display_target_live,display_target_slot,connected,client_live,client_created,closing;};
+#include "guest_composer_cpu_stream.inc"
+struct backend {struct cpu_stream stream;struct color_attr_state color_attributes;struct composer_color_source colors;pthread_mutex_t lock;_Atomic unsigned references;struct device *raw;struct composer2 *hwc;AIBinder *callback;struct layer layers[MAX_LAYERS];struct target_slot targets[COMPOSER_MAX_TARGET_SLOTS];unsigned target_bound,slot_count;uint64_t display;uint64_t actual_present_calls,actual_release_query_calls,observed_release_entries,observed_release_fds,observed_present_fds;int32_t vsync_period;unsigned display_target_live,display_target_slot,connected,client_live,client_created,closing,timing_hint_logged;};
 static void composer_display_disconnect(void);
 static pthread_mutex_t singleton_lock=PTHREAD_MUTEX_INITIALIZER;
 static int singleton_live;
@@ -96,7 +99,7 @@ static int end_input(const AParcel *in){return AParcel_getDataPosition(in)==APar
  * outlive destroyLayer even though the FDs must close immediately. Storage is
  * therefore reused per layer index and freed only once the adapter is gone. */
 static void release_layer_slots(struct layer *layer){
- if(layer->buffers)for(unsigned slot=0;slot<COMPOSER_MAX_BUFFER_SLOTS;slot++){
+ if(layer->buffers)for(unsigned slot=0;slot<COMPOSER_MAX_LAYER_BUFFER_SLOTS;slot++){
   if(layer->buffers[slot].used)close(layer->buffers[slot].wire.data[0]);
   memset(&layer->buffers[slot],0,sizeof(layer->buffers[slot]));
  }
@@ -111,6 +114,7 @@ static void release(struct backend *b){
  /* Last Binder owner closes actual HAL after all worker callbacks have been
   * prevented from taking new Binder refs. No callback holds this lock while
   * transacting. Original close joins VSync as well as prepared accept worker. */
+ cpu_stream_stop(&b->stream);
  int result=guest_redroid_stream_prepare_close(b->raw);
  if(result){fprintf(stderr,"GUEST_COMPOSER_BACKEND_CLOSE_FATAL errno=%d no_fake_close=yes\n",result);abort();}
  if(restore_color_attributes(&b->color_attributes)){fprintf(stderr,"GUEST_COMPOSER_COLOR_API_RESTORE_FATAL no_fake_close=yes\n");abort();}
@@ -129,7 +133,7 @@ static void client_destroy(void *argument){
  int (*vsync)(void*,uint64_t,int)=(void*)b->hwc->function(b->hwc,42);if(vsync)vsync(b->hwc,b->display,2);
  int (*destroy)(void*,uint64_t,uint64_t)=(void*)b->hwc->function(b->hwc,4);
  for(unsigned i=0;i<MAX_LAYERS;i++)if(b->layers[i].used){if(destroy&&destroy(b->hwc,b->display,b->layers[i].id)==0)release_layer_slots(&b->layers[i]);}
- for(unsigned i=0;i<COMPOSER_MAX_BUFFER_SLOTS;i++)if(b->targets[i].used){close(b->targets[i].wire.data[0]);b->targets[i].used=0;}b->target_bound=0;
+ for(unsigned i=0;i<COMPOSER_MAX_TARGET_SLOTS;i++)if(b->targets[i].used){close(b->targets[i].wire.data[0]);b->targets[i].used=0;}b->target_bound=0;
  AIBinder *old=b->callback;b->callback=NULL;pthread_mutex_unlock(&b->lock);if(old)AIBinder_decStrong(old);release(b);
 }
 static binder_status_t unused_callback(AIBinder *binder,transaction_code_t code,const AParcel *in,AParcel *out){(void)binder;(void)code;(void)in;(void)out;return STATUS_UNKNOWN_TRANSACTION;}
@@ -190,11 +194,11 @@ static binder_status_t client_transact_locked(struct backend *b,transaction_code
  switch(code){
  case 5:return execute_commands(b,in,out);
  case 1:{
-  int32_t slots;if(AParcel_readInt64(in,&display)||AParcel_readInt32(in,&slots)||!end_input(in))return STATUS_BAD_VALUE;if(slots<1||(unsigned)slots>COMPOSER_MAX_BUFFER_SLOTS)return status_reply(out,4);
+  int32_t slots;if(AParcel_readInt64(in,&display)||AParcel_readInt32(in,&slots)||!end_input(in))return STATUS_BAD_VALUE;if(slots<1||(unsigned)slots>COMPOSER_MAX_LAYER_BUFFER_SLOTS)return status_reply(out,4);
   unsigned slot=MAX_LAYERS;for(unsigned i=0;i<MAX_LAYERS;i++)if(!b->layers[i].used){slot=i;break;}if(slot==MAX_LAYERS)return status_reply(out,6);
   int (*create)(void*,uint64_t,uint64_t*)=(void*)b->hwc->function(b->hwc,2);if(!create)return status_reply(out,8);
   struct target_slot *buffers=b->layers[slot].buffers;
-  if(!buffers){buffers=calloc(COMPOSER_MAX_BUFFER_SLOTS,sizeof(*buffers));if(!buffers)return status_reply(out,6);b->layers[slot].buffers=buffers;}
+  if(!buffers){buffers=calloc(COMPOSER_MAX_LAYER_BUFFER_SLOTS,sizeof(*buffers));if(!buffers)return status_reply(out,6);b->layers[slot].buffers=buffers;}
   uint64_t id=0;error=create(b->hwc,(uint64_t)display,&id);if(error)return status_reply(out,error);
   release_layer_slots(&b->layers[slot]);
   b->layers[slot].id=id;b->layers[slot].used=1;b->layers[slot].slot_count=(unsigned)slots;b->layers[slot].active_slot=-1;binder_status_t result=status_reply(out,0);if(!result)result=AParcel_writeInt64(out,(int64_t)id);return result;
@@ -206,6 +210,20 @@ static binder_status_t client_transact_locked(struct backend *b,transaction_code
   if(AParcel_readInt64(in,&display)||!end_input(in))return STATUS_BAD_VALUE;int (*fn)(void*,uint64_t,uint32_t*)=(void*)b->hwc->function(b->hwc,7);if(!fn)return status_reply(out,8);uint32_t active=0;error=fn(b->hwc,(uint64_t)display,&active);binder_status_t result=status_reply(out,error);return result||error?result:AParcel_writeInt32(out,(int32_t)active);
  }
  case 7:case 19:case 24:case 35:return color_dispatch(b,code,in,out);
+ /* The pinned HWC1 software output implements no optional per-display
+  * capabilities, HDR metadata keys or content-type switching. A supported
+  * enumeration with zero entries does not enable any corresponding setter.
+  * Verify that the original backend still has this actual active display. */
+ case 10:case 21:case 25:{
+  if(AParcel_readInt64(in,&display)||!end_input(in))return STATUS_BAD_VALUE;
+  if(!b->connected||(uint64_t)display!=b->display)return status_reply(out,2);
+  int (*active)(void*,uint64_t,uint32_t*)=(void*)b->hwc->function(b->hwc,7);
+  if(!active)return status_reply(out,8);
+  uint32_t id=0;error=active(b->hwc,(uint64_t)display,&id);
+  if(error)return status_reply(out,color_hal_error(error));
+  binder_status_t result=status_reply(out,0);
+  return result?result:AParcel_writeInt32Array(out,NULL,0);
+ }
  case 11:return vector_query(b,12,in,out);
  case 9:{
   if(AParcel_readInt64(in,&display)||AParcel_readInt32(in,&config)||AParcel_readInt32(in,&attribute)||!end_input(in))return STATUS_BAD_VALUE;
@@ -221,8 +239,8 @@ static binder_status_t client_transact_locked(struct backend *b,transaction_code
  case 20:{if(!end_input(in))return STATUS_BAD_VALUE;uint32_t (*fn)(void*)=(void*)b->hwc->function(b->hwc,18);if(!fn)return status_reply(out,8);uint32_t count=fn(b->hwc);binder_status_t result=status_reply(out,0);return result?result:AParcel_writeInt32(out,(int32_t)count);}
  case 34:{
   if(AParcel_readInt64(in,&display)||AParcel_readInt32(in,&value)||!end_input(in))return STATUS_BAD_VALUE;
-  if((uint64_t)display!=b->display)return status_reply(out,2);if(value<1||(unsigned)value>COMPOSER_MAX_BUFFER_SLOTS)return status_reply(out,4);
-  for(unsigned i=(unsigned)value;i<COMPOSER_MAX_BUFFER_SLOTS;i++)if(b->targets[i].used)return status_reply(out,6);b->slot_count=(unsigned)value;return status_reply(out,0);
+  if((uint64_t)display!=b->display)return status_reply(out,2);if(value<1||(unsigned)value>COMPOSER_MAX_TARGET_SLOTS)return status_reply(out,4);
+  for(unsigned i=(unsigned)value;i<COMPOSER_MAX_TARGET_SLOTS;i++)if(b->targets[i].used)return status_reply(out,6);b->slot_count=(unsigned)value;return status_reply(out,0);
  }
  case 28:case 38:{
   if(AParcel_readInt64(in,&display)||AParcel_readInt32(in,&value)||!end_input(in))return STATUS_BAD_VALUE;
@@ -285,14 +303,31 @@ AIBinder *guest_composer_aidl_create_for_test(void){
  pthread_once(&helpers_once,load_helpers);pthread_once(&classes_once,create_classes);
  if(!helpers_ready||!composer_class||!client_class||!callback_class){errno=ENOTSUP;goto fail;}
  struct backend *b=calloc(1,sizeof(*b));if(!b){errno=ENOMEM;goto fail;}pthread_mutex_init(&b->lock,NULL);atomic_init(&b->references,1);
+ b->stream.fd=-1;
+ const char *profile=guest_boot_environment("KEAL_VM_DISPLAY_PROFILE");
+ int use_stream=service&&!strcmp(service,"1")&&profile&&!strcmp(profile,CPU_STREAM_PROFILE);
+ if(use_stream){
+  char streaming[PROP_VALUE_MAX];
+  const char *sink=guest_boot_environment("KEAL_VM_DISPLAY_SOCKET"),*token=guest_boot_environment("KEAL_VM_DISPLAY_TOKEN");
+  if(!sink||!*sink||strlen(sink)>100||!token||strlen(token)!=32||
+     __system_property_get("ro.boot.use_redroid_stream",streaming)!=1||strcmp(streaming,"1")){
+   pthread_mutex_destroy(&b->lock);free(b);errno=EINVAL;goto fail;
+  }
+  int failure=cpu_stream_parent();
+  if(failure){fprintf(stderr,"GUEST_COMPOSER_CPU_STREAM_PARENT_FAILED errno=%d\n",failure);pthread_mutex_destroy(&b->lock);free(b);errno=failure;goto fail;}
+ }
  int status=original_module->methods->open(original_module,"composer",&b->raw);if(status||!b->raw){errno=ENODEV;pthread_mutex_destroy(&b->lock);free(b);goto fail;}
  status=install_color_attributes(&b->color_attributes,b->raw,original_module);
  if(status){int cleanup=guest_redroid_stream_prepare_close(b->raw);if(cleanup)abort();b->raw->close(b->raw);pthread_mutex_destroy(&b->lock);free(b);errno=status;goto fail;}
- b->slot_count=COMPOSER_MAX_BUFFER_SLOTS;b->hwc=original_new(0x228);construct_adapter(b->hwc,b->raw);
+ b->slot_count=COMPOSER_MAX_TARGET_SLOTS;b->hwc=original_new(0x228);construct_adapter(b->hwc,b->raw);
  int (*register_callback)(void*,int32_t,void*,void(*)(void))=(void*)b->hwc->function(b->hwc,21);
  if(!register_callback||register_callback(b->hwc,1,b,(void(*)(void))on_hotplug)||!b->connected||register_callback(b->hwc,2,b,(void(*)(void))on_refresh)||register_callback(b->hwc,3,b,(void(*)(void))on_vsync)){errno=ENODEV;release(b);return NULL;}
  int (*active)(void*,uint64_t,uint32_t*)=(void*)b->hwc->function(b->hwc,7);int (*get)(void*,uint64_t,uint32_t,int32_t,int32_t*)=(void*)b->hwc->function(b->hwc,11);uint32_t id=0;
  if(!active||!get||active(b->hwc,b->display,&id)||get(b->hwc,b->display,id,3,&b->vsync_period)||b->vsync_period<=0){errno=ENODEV;release(b);return NULL;}
+ if(use_stream){
+  int failure=cpu_stream_start(&b->stream,original_module);
+  if(failure){fprintf(stderr,"GUEST_COMPOSER_CPU_STREAM_FAILED errno=%d\n",failure);release(b);errno=failure;return NULL;}
+ }
  b->colors=(struct composer_color_source){.device=b->hwc,.function=b->hwc->function,.display=b->display};
  AIBinder *result=AIBinder_new(composer_class,b);release(b);if(!result)errno=ENOMEM;return result;
 fail:

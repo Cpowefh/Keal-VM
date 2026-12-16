@@ -18,6 +18,19 @@ object BootInstaller {
                 val file = File(root,it); !Files.isSymbolicLink(file.toPath()) && file.isFile && file.length() > 0
             }
     } catch (_: IOException) { false }
+    // Init normally creates /data/anr. Also repair existing private installations
+    // without replacing guest state or following a symlink into another tree.
+    private fun prepareRuntimeDirs(root: File) {
+        for (relative in arrayOf("data/anr", "data/system/environ", "data/dalvik-cache",
+                "data/resource-cache", "data/local/tmp", "data/misc", "dev/socket")) {
+            var path = root.toPath()
+            for (part in relative.split('/')) {
+                path = path.resolve(part)
+                if (!Files.exists(path, NOFOLLOW_LINKS)) Files.createDirectory(path)
+                if (!Files.isDirectory(path, NOFOLLOW_LINKS)) throw IOException("Invalid runtime directory: $relative")
+            }
+        }
+    }
     private fun remove(file: File) {
         if (!Files.exists(file.toPath(), NOFOLLOW_LINKS)) return
         if (!Files.isSymbolicLink(file.toPath()) && file.isDirectory) {
@@ -37,7 +50,7 @@ object BootInstaller {
         val root = File(parent,"boot-root"); val staging = File(parent,".boot-staging-v9"); val previous = File(parent,".boot-previous-v9"); val archive = File(cache,"boot-rootfs.tar.gz")
         if (!Files.exists(root.toPath(),NOFOLLOW_LINKS) && ready(previous,version) && !previous.renameTo(root)) throw IOException("Cannot recover previous verified boot runtime")
         cancelled()
-        if (ready(root,version)) { remove(staging); remove(previous); remove(archive); return root }
+        if (ready(root,version)) { prepareRuntimeDirs(root); remove(staging); remove(previous); remove(archive); return root }
         remove(staging); remove(archive)
         val unpacked: Long; val compressed: Long
         try { unpacked=metadata.getProperty("unpacked.bytes").toLong(); compressed=metadata.getProperty("archive.bytes").toLong() }
@@ -60,9 +73,7 @@ object BootInstaller {
             cancelled(); val files=extractor.unpack(archive.absolutePath,staging.absolutePath); cancelled()
             if(files<=0) throw IOException("BOOT_INSTALL_STREAMING_UNPACK_FAILED")
             if(!ready(staging,version)) throw IOException("BOOT_INSTALL_REQUIRED_FILES_MISSING")
-            arrayOf("data/system/environ","data/dalvik-cache","data/resource-cache","data/local/tmp","data/misc","dev/socket").forEach {
-                val dir=File(staging,it); if(!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create private boot data directory")
-            }
+            prepareRuntimeDirs(staging)
             remove(previous); val saved=root.exists()
             if(saved && !root.renameTo(previous)) throw IOException("Cannot preserve old boot runtime")
             if(!staging.renameTo(root)) {

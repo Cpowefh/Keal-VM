@@ -27,7 +27,7 @@
         if(prior!=null&&!prior.getClass().getName().equals("android.content.ContentProvider$Transport"))throw new IOException("Foreign secure read provider client");
         final Class<?> api=Class.forName("android.content.IContentProvider");final java.util.concurrent.atomic.AtomicBoolean publicDenialChecked=new java.util.concurrent.atomic.AtomicBoolean();
         Object adapter=Proxy.newProxyInstance(api.getClassLoader(),new Class<?>[]{api},(proxy,method,args)->{
-            if(method.getName().equals("toString"))return "Keal-VMOriginalAMSSecureReadClient";
+            if(method.getName().equals("toString"))return "KealVMOriginalAMSSecureReadClient";
             if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
             if(method.getName().equals("equals"))return proxy==args[0];
             try{

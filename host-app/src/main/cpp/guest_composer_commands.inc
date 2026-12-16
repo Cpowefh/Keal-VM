@@ -13,10 +13,10 @@ static void free_pending(struct pending_target *target){if(target->fd>=0)close(t
 #include "guest_composer_fences.inc"
 /* Return transport BAD_VALUE for malformed data, positive HWC UNSUPPORTED
  * for a well-formed but deliberately unsupported schema/feature. */
-static int parse_buffer(const AParcel *in,int32_t parent,struct pending_target *target){
+static int parse_buffer(const AParcel *in,int32_t parent,struct pending_target *target,unsigned max_slots){
  int32_t buffer_end,native_end,present,count;
  if(read_sized(in,parent,&buffer_end)||read_i32(in,buffer_end,&target->slot)||read_optional(in,buffer_end,&present))return STATUS_BAD_VALUE;
- if(target->slot<0||(unsigned)target->slot>=COMPOSER_MAX_BUFFER_SLOTS)return 4;target->present=1;target->new_handle=present;
+ if(target->slot<0||(unsigned)target->slot>=max_slots)return 4;target->present=1;target->new_handle=present;
  if(present){
   if(read_sized(in,buffer_end,&native_end)||read_i32(in,native_end,&count))return STATUS_BAD_VALUE;if(count!=1)return count<0?STATUS_BAD_VALUE:8;
   if(AParcel_readParcelFileDescriptor(in,&target->fd)||target->fd<0||AParcel_getDataPosition(in)>native_end)return STATUS_BAD_VALUE;
@@ -36,7 +36,7 @@ static int parse_buffer(const AParcel *in,int32_t parent,struct pending_target *
 }
 static int parse_target(const AParcel *in,int32_t parent,struct pending_target *target){
  int32_t end,present,count;if(read_sized(in,parent,&end)||read_optional(in,end,&present)||present!=1)return STATUS_BAD_VALUE;
- int result=parse_buffer(in,end,target);if(result)return result;
+ int result=parse_buffer(in,end,target,COMPOSER_MAX_TARGET_SLOTS);if(result)return result;
  if(read_i32(in,end,&target->dataspace)||read_i32(in,end,&count))return STATUS_BAD_VALUE;
  if(count!=0)return count<0?STATUS_BAD_VALUE:8; /* damage rectangles not ignored */
  if(remaining(in,end,4)){float brightness;if(AParcel_readFloat(in,&brightness))return STATUS_BAD_VALUE;if(brightness!=1.0f)return 8;}
@@ -45,7 +45,7 @@ static int parse_target(const AParcel *in,int32_t parent,struct pending_target *
 #include "guest_composer_layers.inc"
 #include "guest_composer_present.inc"
 static int output_layer_exists(void *context,uint64_t id){return find_layer(context,id)!=NULL;}
-struct display_command {uint64_t display;struct pending_target target;uint32_t layer_count;struct layer_command layers[MAX_LAYERS];int validate,accept,present;};
+struct display_command {uint64_t display;struct pending_target target;uint32_t layer_count;struct layer_command layers[MAX_LAYERS];int validate,accept,present,present_or_validate,has_expected_present;int64_t expected_present_ns;int32_t frame_interval_ns;};
 static int parse_command(const AParcel *in,struct display_command *command){
  int32_t parent=AParcel_getDataSize(in),count,present,end;int64_t display;
  if(read_i32(in,parent,&count))return STATUS_BAD_VALUE;if(count!=1)return count<0?STATUS_BAD_VALUE:8;
@@ -56,14 +56,42 @@ static int parse_command(const AParcel *in,struct display_command *command){
  if(read_optional(in,end,&present))return STATUS_BAD_VALUE;if(present)return 8; /* brightness */
  if(read_optional(in,end,&present))return STATUS_BAD_VALUE;if(present){int result=parse_target(in,end,&command->target);if(result)return result;}
  if(read_optional(in,end,&present))return STATUS_BAD_VALUE;if(present)return 8; /* virtual output buffer */
- if(read_optional(in,end,&present))return STATUS_BAD_VALUE;if(present)return 8; /* expected present time */
+ if(read_optional(in,end,&present))return STATUS_BAD_VALUE;
+ if(present){
+  int32_t timestamp_end; /* Original ClockMonotonicTimestamp: sized int64. */
+  if(read_sized(in,end,&timestamp_end)||read_i64(in,timestamp_end,&command->expected_present_ns)||exact_end(in,timestamp_end))return STATUS_BAD_VALUE;
+  if(command->expected_present_ns<0)return 4;
+  command->has_expected_present=1;
+ }
  if(read_optional(in,end,&present))return STATUS_BAD_VALUE;command->validate=present;
  if(read_optional(in,end,&present))return STATUS_BAD_VALUE;command->accept=present;
  if(read_optional(in,end,&present))return STATUS_BAD_VALUE;command->present=present;
- if(read_optional(in,end,&present))return STATUS_BAD_VALUE;if(present)return 8; /* present-or-validate not silently downgraded */
- if(remaining(in,end,4)){int32_t interval;if(read_i32(in,end,&interval))return STATUS_BAD_VALUE;if(interval!=0)return 8;}
+ if(read_optional(in,end,&present))return STATUS_BAD_VALUE;
+ command->present_or_validate=present;
+ if(present){
+  /* No skip-validate fast path on HWC2-on-1. Run the real validate and
+   * return its stage plus all changes. Only a later present can post. */
+  if(command->validate||command->accept||command->present)return 4;
+  command->validate=1;
+ }
+ if(remaining(in,end,4)&&read_i32(in,end,&command->frame_interval_ns))return STATUS_BAD_VALUE;
+ if(command->frame_interval_ns<0)return 4;
  if(exact_end(in,end)||!end_input(in))return STATUS_BAD_VALUE;
  return 0;
+}
+/* Pinned V4 CommandResultPayload::presentOrValidate (tag 5): a sized
+ * PresentOrValidate { int64 display; byte result; }. VALIDATED is 0.
+ * Only sent after validateDisplay and both result queries have succeeded. */
+static binder_status_t write_validated_stage(AParcel *out,uint64_t display){
+ int32_t start=0;
+ binder_status_t status=AParcel_writeInt32(out,1);
+ if(!status)status=AParcel_writeInt32(out,5);
+ if(!status)status=AParcel_writeInt32(out,1);
+ if(!status)status=write_sized_begin(out,&start);
+ if(!status)status=AParcel_writeInt64(out,(int64_t)display);
+ if(!status)status=AParcel_writeByte(out,0);
+ if(!status)status=write_sized_end(out,start);
+ return status;
 }
 static binder_status_t execute_commands_inner(struct backend *b,const AParcel *in,AParcel *out,struct display_command *command_ptr){
  #define command (*command_ptr)
@@ -116,33 +144,51 @@ static binder_status_t execute_commands_inner(struct backend *b,const AParcel *i
   if(!validate){free_pending(&command.target);return command_error_reply(out,8);}error=validate(b->hwc,command.display,&changed,&requests);
   if(error&&error!=5){free_pending(&command.target);return command_error_reply(out,error);}
   error=get_validate_results(b,command.display,&validation);if(error){free_pending(&command.target);return command_error_reply(out,error);}
+  /* The CPU HWC1 adapter has no timed presentation or adaptive refresh.
+   * Accept valid advisory metadata without promising its requested cadence. */
+  if(!b->timing_hint_logged&&(command.has_expected_present||command.frame_interval_ns)){
+   b->timing_hint_logged=1;
+   fprintf(stderr,"GUEST_COMPOSER_VALIDATE_TIMING_HINT expected_ns=%lld frame_interval_ns=%d original_HWC_validate=yes timed_present=no adaptive_refresh=no present_or_validate=%d changed=%u requests=%u\n",(long long)command.expected_present_ns,command.frame_interval_ns,command.present_or_validate,validation.changed,validation.requested);
+  }
  }
  if(command.accept){int (*accept)(void*,uint64_t)=(void*)b->hwc->function(b->hwc,1);if(!accept){free_pending(&command.target);return command_error_reply(out,8);}error=accept(b->hwc,command.display);if(error){free_pending(&command.target);return command_error_reply(out,error);}}
  struct present_output output;init_present_output(&output);
  if(command.present){
-  if(!b->target_bound&&!command.target.present){free_pending(&command.target);return command_error_reply(out,7);}
+  if(!b->target_bound||!b->display_target_live||b->display_target_slot>=b->slot_count||
+     !b->targets[b->display_target_slot].used)return command_error_reply(out,7);
   int (*present)(void*,uint64_t,int*)=(void*)b->hwc->function(b->hwc,20);if(!present){free_pending(&command.target);return command_error_reply(out,8);}b->actual_present_calls++;error=present(b->hwc,command.display,&output.present_fd);
-  if(error){free_present_output(&output);free_pending(&command.target);return command_error_reply(out,error);}
+  if(error){
+   /* Also retire any synchronous stream handoff on a late HAL failure. */
+   if(b->stream.fd>=0)(void)cpu_stream_take(&b->stream,NULL);
+   free_present_output(&output);return command_error_reply(out,error);
+  }
+  int frame_fd=-1;
+  if(b->stream.fd>=0){
+   frame_fd=cpu_stream_take(&b->stream,&b->targets[b->display_target_slot].wire);
+   if(frame_fd<0){fprintf(stderr,"GUEST_COMPOSER_STREAM_FRAME_MISMATCH\n");free_present_output(&output);return command_error_reply(out,6);}
+  }
   int (*get_release)(void*,uint64_t,uint32_t*,uint64_t*,int*)=(void*)b->hwc->function(b->hwc,19);
   error=collect_release_output(b->hwc,command.display,get_release,output_layer_exists,b,&output);
   b->actual_release_query_calls+=output.query_calls;
-  if(error){free_present_output(&output);free_pending(&command.target);return command_error_reply(out,error);}
+  if(error){if(frame_fd>=0)close(frame_fd);free_present_output(&output);free_pending(&command.target);return command_error_reply(out,error);}
   b->observed_release_entries+=output.count;
   for(unsigned i=0;i<output.count;i++)if(output.fds[i]>=0)b->observed_release_fds++;
   if(output.present_fd>=0)b->observed_present_fds++;
-  if(guest_boot_environment("KEAL_VM_DISPLAY_SOCKET")){
+  if(b->stream.fd>=0||guest_boot_environment("KEAL_VM_DISPLAY_SOCKET")){
    int64_t deadline=acquire_monotonic_ns();error=deadline<0?6:await_acquire_fence(output.present_fd,deadline+(int64_t)COMPOSER_ACQUIRE_BUDGET_MS*1000000LL);
-   if(!error)error=composer_display_present(b);
-   if(error){free_present_output(&output);free_pending(&command.target);return command_error_reply(out,error);}
+   if(!error)error=composer_display_send(b,frame_fd>=0?frame_fd:b->targets[b->display_target_slot].wire.data[0]);
   }
+  if(frame_fd>=0)close(frame_fd);
+  if(error){free_present_output(&output);return command_error_reply(out,error);}
  }
  if(command.target.present)b->target_bound=1;
  free_pending(&command.target);binder_status_t result=status_reply(out,0);
  /* Original CPU HWC may legitimately return -1 for synchronous completion.
   * Do NOT synthesize a fence. Only real returned fence FDs get a payload. */
- if(!result)result=AParcel_writeInt32(out,(command.present?(int32_t)present_result_count(&output):0)+(validation.changed?1:0)+((validation.display_requests||validation.requested)?1:0));
+ if(!result)result=AParcel_writeInt32(out,command.present_or_validate+(command.present?(int32_t)present_result_count(&output):0)+(validation.changed?1:0)+((validation.display_requests||validation.requested)?1:0));
  if(!result&&validation.changed)result=write_validate_result(out,command.display,1,0,validation.changed,validation.layer_ids,validation.types);
  if(!result&&(validation.display_requests||validation.requested))result=write_validate_result(out,command.display,2,validation.display_requests,validation.requested,validation.request_ids,validation.requests);
+ if(!result&&command.present_or_validate)result=write_validated_stage(out,command.display);
  if(!result&&command.present)result=write_present_outputs(out,command.display,&output);
  free_present_output(&output);return result;
 }

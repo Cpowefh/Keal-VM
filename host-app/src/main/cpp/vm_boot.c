@@ -114,6 +114,28 @@ static void close_child_descriptors(int limit){
     // a broader seccomp allowlist than the installed Android app actually has.
     for(int fd=3;fd<limit;fd++)close(fd);
 }
+/* Only inspect owned, unreaped children. Native stop signals all their
+ * groups under boot_lock, so observe cancellation and WNOHANG results in
+ * the same critical section. Stop-induced exits are not service faults.
+ * Do not clear failures that were already observed before a stop request. */
+static int child_has_exited(pid_t child){
+    if(child<=0)return 0;
+    siginfo_t info={0};
+    return waitid(P_PID,(id_t)child,&info,WEXITED|WNOHANG|WNOWAIT)==0&&info.si_pid==child;
+}
+static int observe_boot_children(boot_child *result,int check_services,int sent){
+    pthread_mutex_lock(&boot_lock);
+    int cancel=keal_vm_boot_cancel;
+    if(!sent&&!cancel){
+        if(child_has_exited(owned_broker_pid))result->broker_failed=1;
+        if(check_services){
+            if(child_has_exited(owned_composer_pid)||child_has_exited(owned_sf_pid)||child_has_exited(owned_suspend_pid))result->display_failed=1;
+            if(child_has_exited(owned_health_pid))result->health_failed=1;
+        }
+    }
+    pthread_mutex_unlock(&boot_lock);
+    return cancel;
+}
 /* waitid(WNOWAIT) retains the child PID until group cleanup, preventing PID reuse
  * between inspecting an exit and signalling its owned process group. */
 static boot_child capture(const char *program,char *const argv[],char *const env[],const char *output,const char *errors,int timeout){
@@ -143,21 +165,12 @@ static boot_child capture(const char *program,char *const argv[],char *const env
             result.valid=got==pid;if(got<0)result.error=errno;owned_boot_pid=0;
             pthread_mutex_unlock(&boot_lock);break;
         }
-        pthread_mutex_lock(&boot_lock);int cancel=keal_vm_boot_cancel;pid_t broker_pid=owned_broker_pid;pthread_mutex_unlock(&boot_lock);
         if(!snapshot&&strstr(output,"/boot_stdout.log")&&file_contains(errors,"BOOT_ANDROID_RUNTIME_REGISTRATION_RESULT=0")){
             char source[128],target[PATH_MAX];const char *slash=strrchr(output,'/');
             snprintf(source,sizeof(source),"/proc/%d/status",pid);snprintf(target,sizeof(target),"%.*s/boot_guest_process.status",(int)(slash-output),output);
             snapshot=copy_file(source,target)==0;
         }
-        if(!sent&&broker_pid>0){siginfo_t info;memset(&info,0,sizeof(info));if(!waitid(P_PID,(id_t)broker_pid,&info,WEXITED|WNOHANG|WNOWAIT)&&info.si_pid==broker_pid)result.broker_failed=1;}
-        if(!sent&&strstr(output,"/boot_stdout.log")){
-            pthread_mutex_lock(&boot_lock);pid_t graphics[]={owned_composer_pid,owned_sf_pid,owned_suspend_pid};pthread_mutex_unlock(&boot_lock);
-            for(unsigned i=0;i<3;i++)if(graphics[i]>0){siginfo_t info={0};if(!waitid(P_PID,(id_t)graphics[i],&info,WEXITED|WNOHANG|WNOWAIT)&&info.si_pid==graphics[i])result.display_failed=1;}
-        }
-        if(!sent&&strstr(output,"/boot_stdout.log")){
-            pthread_mutex_lock(&boot_lock);pid_t health_pid=owned_health_pid;pthread_mutex_unlock(&boot_lock);
-            if(health_pid>0){siginfo_t info={0};if(!waitid(P_PID,(id_t)health_pid,&info,WEXITED|WNOHANG|WNOWAIT)&&info.si_pid==health_pid)result.health_failed=1;}
-        }
+        int cancel=observe_boot_children(&result,strstr(output,"/boot_stdout.log")!=NULL,sent);
         if(!sent&&(cancel||result.broker_failed||result.display_failed||result.health_failed||now_ms()>=end)){
             result.cancelled=cancel;result.timed_out=!cancel&&!result.broker_failed&&!result.display_failed&&!result.health_failed;
             if(getpgid(pid)==pid&&pid!=getpgrp())result.kill_sent=kill(-pid,SIGKILL)==0;
@@ -251,6 +264,41 @@ static int configuration(const char *file,const char *root,const char *native,co
     int error=ferror(f);if(fclose(f))error=1;return error?-1:0;
 }
 static char *env_item(const char *key,const char *value){char *p=NULL;if(asprintf(&p,"%s=%s",key,value)<0)return NULL;return p;}
+/* This is a narrower fatal verdict, not an authorization decision. Require
+ * the failure-only Java observer and the actual uncaught exception from this
+ * app_process. A timerfd error, installed package, stale marker or other
+ * thread's crash is not sufficient. Old/incomplete logs keep FAILED_FATAL. */
+static int alarm_uid_fatal(boot_child child,const char *errors){
+    if(!child.valid||child.pid<=0)return 0;
+    char marker[256],pid[64],cause[256],line[1024];
+    snprintf(marker,sizeof(marker),"KEAL_ALARM_UID_CONFLICT pid=%d caller_uid=%u package=android installed=yes isSameApp=false original_exception_retained=yes desktop_verified=no\n",child.pid,getuid());
+    snprintf(pid,sizeof(pid),"PID: %d\n",child.pid);
+    snprintf(cause,sizeof(cause),"Caused by: java.lang.SecurityException: Permission Denial: getIntentSender() from pid=%d, uid=%u is not allowed to send as package android\n",child.pid,getuid());
+    FILE *f=fopen(errors,"r");if(!f)return 0;
+    enum { OBSERVER, FATAL, PID_LINE, SERVICE, CAUSE } phase=OBSERVER;
+    size_t scanned=0;unsigned remaining=32;int found=0,continued=0;
+    while(scanned<16u*1024u*1024u&&fgets(line,sizeof(line),f)){
+        size_t n=strlen(line);scanned+=n;
+        int fragment=continued;continued=!n||line[n-1]!='\n';
+        if(phase!=OBSERVER&&(!remaining--||continued||fragment))break;
+        if(continued||fragment)continue;
+        if(strstr(line,"FATAL EXCEPTION:")){
+            const char *fatal=strstr(line,"E AndroidRuntime: FATAL EXCEPTION:");
+            if(phase!=FATAL||!fatal||strcmp(fatal,"E AndroidRuntime: FATAL EXCEPTION: main\n"))break;
+            phase=PID_LINE;continue;
+        }
+        if(phase==OBSERVER){if(!strcmp(line,marker))phase=FATAL;continue;}
+        if(phase==FATAL)continue;
+        if(phase==PID_LINE){if(strcmp(line,pid))break;phase=SERVICE;continue;}
+        if(phase==SERVICE){
+            if(strcmp(line,"java.lang.RuntimeException: Failed to start service com.android.server.alarm.AlarmManagerService: onStart threw an exception\n"))break;
+            phase=CAUSE;continue;
+        }
+        if(!strncmp(line,"\tat ",4))continue;
+        found=!strcmp(line,cause);break;
+    }
+    fclose(f);return found;
+}
 static const char *verdict(boot_child c,const char *errors){
     if(c.cancelled)return "CANCELLED";
     if(c.broker_failed)return "FAILED_PRIVATE_BROKER";
@@ -268,6 +316,7 @@ static const char *verdict(boot_child c,const char *errors){
      * terminal BatteryService error and missing real Health service occur. */
     if(file_contains(errors,"Failed to start service com.android.server.BatteryService: onStart threw an exception")&&
        file_contains(errors,"no supported health HAL service")&&file_contains(errors,"FATAL EXCEPTION:"))return "BLOCKED_HEALTH_SERVICE";
+    if(alarm_uid_fatal(c,errors))return "BLOCKED_ALARM_PACKAGE_UID";
     if(file_contains(errors,"WATCHDOG KILLING SYSTEM PROCESS")||file_contains(errors,"FATAL EXCEPTION:")||file_contains(errors,"Runtime aborting")||file_contains(errors,"Fatal signal")||file_contains(errors,"GUEST_DIAG_FATAL")||
        (c.valid&&WIFSIGNALED(c.status)&&WTERMSIG(c.status)!=SIGKILL))return "FAILED_FATAL";
     if(file_contains(errors,"GUEST_BOOT_PROP_WRITE_FAILED"))return "BLOCKED_PROPERTY_POLICY";
@@ -286,7 +335,7 @@ JNIEXPORT void JNICALL Java_keal_vm_GuestRuntime_nativeStopBootAttempt(JNIEnv *e
 }
 #include "vm_installd_dirs.inc"
 JNIEXPORT jstring JNICALL Java_keal_vm_GuestRuntime_nativeBootAttempt(JNIEnv *env,jobject self,jstring root_arg,jstring logs_arg,jstring native_arg){
-    (void)self;char report[32768]="FULL_BOOT_ATTEMPT build=20261213-installd-owner-vibrator-v53\nmode=native compatibility, no root/container/VM substitution\nrequested_entrypoint=com.android.server.SystemServer\n";
+    (void)self;char report[32768]="FULL_BOOT_ATTEMPT build=20261214-keal-vm-0.0.1-Preview-surface2\nmode=native compatibility, no root/container/VM substitution\nrequested_entrypoint=com.android.server.SystemServer\n";
     pthread_mutex_lock(&boot_lock);if(boot_active){pthread_mutex_unlock(&boot_lock);return (*env)->NewStringUTF(env,"BOOT_ATTEMPT BUSY");}boot_active=1;pthread_mutex_unlock(&boot_lock);
     const char *ra=(*env)->GetStringUTFChars(env,root_arg,NULL),*la=NULL,*na=NULL;
     char root[PATH_MAX],logs[PATH_MAX],native[PATH_MAX];char *bcp=NULL,*logical=NULL,*system=NULL,*library=NULL,*libs=NULL,*preload=NULL,*image=NULL,*locations=NULL,*binary=NULL,*linker=NULL;
@@ -314,7 +363,7 @@ JNIEXPORT jstring JNICALL Java_keal_vm_GuestRuntime_nativeBootAttempt(JNIEnv *en
     const char *keys[]={"ANDROID_ROOT","ANDROID_ART_ROOT","ANDROID_RUNTIME_ROOT","ANDROID_I18N_ROOT","ANDROID_TZDATA_ROOT","ANDROID_DATA","APEX_ROOT","ASEC_MOUNTPOINT","ANDROID_EXPAND","ANDROID_STORAGE"};
     const char *tails[]={"/system","/apex/com.android.art","/apex/com.android.runtime","/apex/com.android.i18n","/apex/com.android.tzdata","/data","/apex","/mnt/asec","/mnt/expand","/storage"};
     for(size_t i=0;i<sizeof(keys)/sizeof(keys[0]);i++){char *p=join(root,tails[i]);if(!p)goto done;char *value=env_item(keys[i],p);free(p);if(!value)goto done;items[nenv++]=value;}
-    ENV("KEAL_VM_GRAPHICS_PASSTHROUGH","1");ENV("KEAL_VM_REDROID_STREAM_LIFETIME","1");ENV("KEAL_VM_COMPOSER_SERVICE_EXPERIMENT","1");ENV("KEAL_VM_DISPLAY_PROFILE","redroid-cpu-rgba-v1");ENV("ANGLE_DEFAULT_PLATFORM","vulkan");ENV("KEAL_VM_SUSPEND_CONTROL_PROFILE","logical-no-kernel-v1");
+    ENV("KEAL_VM_GRAPHICS_PASSTHROUGH","1");ENV("KEAL_VM_REDROID_STREAM_LIFETIME","1");ENV("KEAL_VM_COMPOSER_SERVICE_EXPERIMENT","1");ENV("KEAL_VM_DISPLAY_PROFILE","redroid-cpu-stream-rgba-v2");ENV("ANGLE_DEFAULT_PLATFORM","vulkan");ENV("KEAL_VM_SUSPEND_CONTROL_PROFILE","logical-no-kernel-v1");
     char host_battery_dir[PATH_MAX];snprintf(host_battery_dir,sizeof(host_battery_dir),"%s/host_battery",logs);ENV("KEAL_VM_HOST_BATTERY_DIR",host_battery_dir);ENV("KEAL_VM_ORIGINAL_HEALTH","1");
     ENV("BOOTCLASSPATH",bcp);ENV("SYSTEMSERVERCLASSPATH",system);
     char bootstrap[PATH_MAX],apex_catalog[PATH_MAX],apex_receipt[PATH_MAX];
@@ -435,7 +484,10 @@ JNIEXPORT jstring JNICALL Java_keal_vm_GuestRuntime_nativeBootAttempt(JNIEnv *en
     preview_fatal(report,sizeof(report),errors,6000);
     text(report,sizeof(report),"--- stdout excerpt; full file preserved ---\n");preview(report,sizeof(report),output,3000);
     text(report,sizeof(report),"--- stderr from beginning; first failure retained ---\n");preview(report,sizeof(report),errors,11000);
-    text(report,sizeof(report),"\n==> BOOT_ATTEMPT %s\n",verdict(child,errors));
+    const char *outcome=verdict(child,errors);
+    if(!strcmp(outcome,"BLOCKED_ALARM_PACKAGE_UID"))
+        text(report,sizeof(report),"\nBOOT_FATAL service=AlarmManagerService cause=getIntentSender_package_UID_mismatch caller_uid=%u package=android original_denial=yes desktop_verified=no\n",getuid());
+    text(report,sizeof(report),"\n==> BOOT_ATTEMPT %s\n",outcome);
 #undef ENV
 done:
     finish_display_children(report,sizeof(report));
@@ -445,7 +497,7 @@ done:
         const char *status=keal_vm_boot_cancel?"CANCELLED":strstr(report,"BLOCKED_LINKER")?"BLOCKED_LINKER":strstr(report,"FAILED_PRIVATE_BINDER")?"FAILED_PRIVATE_BROKER":"FAILED_PREFLIGHT";
         text(report,sizeof(report),"\n==> BOOT_ATTEMPT %s\n",status);
     }
-    text(report,sizeof(report),"full_Android_boot_verified=false\nSystemServer/Launcher readiness is not inferred from VM creation, JNI registration or exit0.\nNo sys.boot_completed property is forged. Raw startup files are exported independently.\n");
+    text(report,sizeof(report),"desktop_verified=no\nfull_Android_boot_verified=false\nSystemServer/Launcher readiness is not inferred from VM creation, JNI registration or exit0.\nNo sys.boot_completed property is forged. Raw startup files are exported independently.\n");
     if(root_lock>=0)close(root_lock);
     for(int i=0;i<nenv;i++)free(items[i]);free(bcp);free(logical);free(system);free(library);free(libs);free(preload);free(image);free(locations);free(binary);free(linker);
     if(na)(*env)->ReleaseStringUTFChars(env,native_arg,na);if(la)(*env)->ReleaseStringUTFChars(env,logs_arg,la);if(ra)(*env)->ReleaseStringUTFChars(env,root_arg,ra);

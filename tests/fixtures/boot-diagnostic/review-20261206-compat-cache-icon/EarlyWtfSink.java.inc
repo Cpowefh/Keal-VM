@@ -8,7 +8,7 @@
         Method set=log.getDeclaredMethod("setWtfHandler",iface);Field old=log.getDeclaredField("sWtfHandler");old.setAccessible(true);Object original=old.get(null);
         Method lookup=Class.forName("android.os.ServiceManager").getDeclaredMethod("checkService",String.class);
         Object sink=Proxy.newProxyInstance(iface.getClassLoader(),new Class<?>[]{iface},(proxy,method,args)->{
-            if(method.getName().equals("toString"))return "Keal-VMEarlyRawWtfReporter";
+            if(method.getName().equals("toString"))return "KealVMEarlyRawWtfReporter";
             if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
             if(method.getName().equals("equals"))return proxy==args[0];
             if(!method.getName().equals("onTerribleFailure"))throw new UnsupportedOperationException(method.getName());

@@ -1,0 +1,6 @@
+<resources>
+    <color name="background">#102035</color>
+    <color name="mint">#6FE2C3</color>
+    <color name="sun">#FFB560</color>
+    <string name="probe_title">Keal Canvas Probe</string>
+</resources>

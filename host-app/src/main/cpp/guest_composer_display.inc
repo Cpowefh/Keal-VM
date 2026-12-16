@@ -9,10 +9,10 @@
 static int composer_display_fd=-1;
 static uint64_t composer_display_sequence;
 static void composer_display_disconnect(void){if(composer_display_fd>=0)close(composer_display_fd);composer_display_fd=-1;}
-static int composer_display_present(struct backend *b){
+static int composer_display_send(struct backend *b,int frame_fd){
  const char *name=guest_boot_environment("KEAL_VM_DISPLAY_SOCKET"),*token=guest_boot_environment("KEAL_VM_DISPLAY_TOKEN");
- if(!name&&!token)return 0; /* Existing component tests have no host sink. */
- if(!name||!token||strlen(name)>100||strlen(token)!=32)return 4;
+ if(frame_fd<0)return 4;
+ if(!name||!*name||!token||strlen(name)>100||strlen(token)!=32)return 4;
  if(!b->display_target_live)return 7;
  struct target_slot *slot=&b->targets[b->display_target_slot];if(!slot->used)return 7;
  int (*active)(void*,uint64_t,uint32_t*)=(void*)b->hwc->function(b->hwc,7);
@@ -27,13 +27,16 @@ static int composer_display_present(struct backend *b){
   int fd=socket(AF_UNIX,SOCK_SEQPACKET|SOCK_CLOEXEC,0);if(fd<0)return 6;
   struct sockaddr_un a={.sun_family=AF_UNIX};memcpy(a.sun_path+1,name,strlen(name));
   if(connect(fd,(struct sockaddr*)&a,(socklen_t)(offsetof(struct sockaddr_un,sun_path)+1+strlen(name)))){close(fd);return 6;}
-  struct timeval timeout={.tv_sec=2};setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));composer_display_fd=fd;
+  struct ucred peer;socklen_t length=sizeof(peer);struct timeval timeout={.tv_sec=2};
+  if(getsockopt(fd,SOL_SOCKET,SO_PEERCRED,&peer,&length)||length!=sizeof(peer)||peer.uid!=getuid()||
+     setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout))||setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout))){close(fd);return 6;}
+  composer_display_fd=fd;
  }
  struct iovec iov={&frame,sizeof(frame)};union {struct cmsghdr align;unsigned char bytes[CMSG_SPACE(sizeof(int))];} control;memset(&control,0,sizeof(control));
- struct msghdr msg={.msg_iov=&iov,.msg_iovlen=1,.msg_control=control.bytes,.msg_controllen=sizeof(control)};struct cmsghdr *c=CMSG_FIRSTHDR(&msg);c->cmsg_level=SOL_SOCKET;c->cmsg_type=SCM_RIGHTS;c->cmsg_len=CMSG_LEN(sizeof(int));memcpy(CMSG_DATA(c),&slot->wire.data[0],sizeof(int));
+ struct msghdr msg={.msg_iov=&iov,.msg_iovlen=1,.msg_control=control.bytes,.msg_controllen=sizeof(control)};struct cmsghdr *c=CMSG_FIRSTHDR(&msg);c->cmsg_level=SOL_SOCKET;c->cmsg_type=SCM_RIGHTS;c->cmsg_len=CMSG_LEN(sizeof(int));memcpy(CMSG_DATA(c),&frame_fd,sizeof(int));
  ssize_t n;do{n=sendmsg(composer_display_fd,&msg,MSG_NOSIGNAL);}while(n<0&&errno==EINTR);
  int32_t ack=-1;if(n==sizeof(frame))do{n=recv(composer_display_fd,&ack,sizeof(ack),0);}while(n<0&&errno==EINTR);
  if(n!=sizeof(ack)||ack){fprintf(stderr,"GUEST_HOST_FRAME_COPY_FAILED seq=%llu ack=%d errno=%d\n",(unsigned long long)frame.sequence,ack,errno);composer_display_disconnect();return 6;}
- if(frame.sequence<=3||frame.sequence%120==0)fprintf(stderr,"GUEST_HOST_FRAME_COPIED seq=%llu geometry=%ux%u stride=%u CPU_RGBA8888=yes desktop_verified=no\n",(unsigned long long)frame.sequence,frame.width,frame.height,frame.stride);
+ if(frame.sequence<=3||frame.sequence%120==0)fprintf(stderr,"GUEST_HOST_FRAME_COPIED seq=%llu geometry=%ux%u stride=%u CPU_RGBA8888=yes desktop_verified=no original_stream_fd_verified=%d\n",(unsigned long long)frame.sequence,frame.width,frame.height,frame.stride,b->stream.fd>=0);
  return 0;
 }

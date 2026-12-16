@@ -1,7 +1,7 @@
 /* Fixed original LayerCommand parcel schema -> ORIGINAL HWC2 layer methods.
  * No C++ object/vtable creation, no forced client type, no fabricated requests.
  * Pinned Redroid layer buffers with bounded real acquire wait; sideband/HDR/matrix/
- * brightness/newer commands remain explicit UNSUPPORTED.
+ * non-unit brightness/newer commands remain explicit UNSUPPORTED.
  * Bounded metadata-only path supports actual HWC-requested client composition.
  */
 #define MAX_COMMAND_RECTS 16
@@ -28,7 +28,7 @@ static int parse_layer(const AParcel *in,int32_t parent,struct layer_command *la
  if(read_optional(in,parent,&present)||present!=1||read_sized(in,parent,&end)||read_i64(in,end,&id))return STATUS_BAD_VALUE;layer->id=(uint64_t)id;
  if(read_optional(in,end,&present))return STATUS_BAD_VALUE;
  if(present){if(read_sized(in,end,&nested)||read_i32(in,nested,&layer->cursor_x)||read_i32(in,nested,&layer->cursor_y)||exact_end(in,nested))return STATUS_BAD_VALUE;layer->fields|=L_CURSOR;}
- if(read_optional(in,end,&present))return STATUS_BAD_VALUE;if(present){result=parse_buffer(in,end,&layer->buffer);if(result)return result;} /* real original setLayerBuffer */
+ if(read_optional(in,end,&present))return STATUS_BAD_VALUE;if(present){result=parse_buffer(in,end,&layer->buffer,COMPOSER_MAX_LAYER_BUFFER_SLOTS);if(result)return result;} /* real original setLayerBuffer */
  result=read_regions(in,end,&layer->damage_present,&layer->damage_count,layer->damage);if(result)return result;
  result=read_wrapped_i32(in,end,L_BLEND,&layer->fields,&layer->blend);if(result)return result;if((layer->fields&L_BLEND)&&(layer->blend<0||layer->blend>3))return 4;
  if(read_optional(in,end,&present))return STATUS_BAD_VALUE;
@@ -44,9 +44,27 @@ static int parse_layer(const AParcel *in,int32_t parent,struct layer_command *la
  result=read_regions(in,end,&layer->visible_present,&layer->visible_count,layer->visible);if(result)return result;
  result=read_wrapped_i32(in,end,L_Z,&layer->fields,&layer->z);if(result)return result;
  int32_t count;if(read_i32(in,end,&count))return STATUS_BAD_VALUE;if(count!=-1)return count< -1?STATUS_BAD_VALUE:8; /* color matrix */
- if(read_optional(in,end,&present))return STATUS_BAD_VALUE;if(present)return 8; /* layer brightness */
- /* Metadata/HDR blobs/blocking region fields: absent only, never ignored. */
- for(unsigned i=0;i<3;i++){if(read_i32(in,end,&count))return STATUS_BAD_VALUE;if(count!=-1)return count< -1?STATUS_BAD_VALUE:8;}
+ /* Pinned SF sends LayerBrightness(1.0) even for an SDR CPU layer.
+  * Identity is lossless; this adapter cannot dim or apply an HDR curve. */
+ if(read_optional(in,end,&present))return STATUS_BAD_VALUE;
+ if(present){
+  float value;
+  if(read_sized(in,end,&nested)||read_finite(in,nested,&value)||exact_end(in,nested))return STATUS_BAD_VALUE;
+  if(value<0.0f||value>1.0f)return 4;
+  if(value!=1.0f)return 8;
+ }
+ /* Per-frame metadata and HDR blobs: absent only. */
+ for(unsigned i=0;i<2;i++){if(read_i32(in,end,&count))return STATUS_BAD_VALUE;if(count!=-1)return count< -1?STATUS_BAD_VALUE:8;}
+ /* The original first LayerCommand encodes no blocking area as [0,0,0,0].
+  * Reject any nonempty region rather than pretending to support occlusion. */
+ if(read_i32(in,end,&count)||count< -1)return STATUS_BAD_VALUE;
+ if(count>MAX_COMMAND_RECTS)return 8;
+ for(int i=0;i<count;i++){
+  struct composer_rect block;
+  if(read_optional(in,end,&present)||!present)return STATUS_BAD_VALUE;
+  result=read_rect(in,end,&block);if(result)return result;
+  if(block.left!=block.right&&block.top!=block.bottom)return 8;
+ }
  if(remaining(in,end,4)){if(read_i32(in,end,&count))return STATUS_BAD_VALUE;if(count!=-1)return count< -1?STATUS_BAD_VALUE:8;} /* buffer slots to clear */
  if(remaining(in,end,4)){if(read_i32(in,end,&count))return STATUS_BAD_VALUE;if(count!=0)return 8;} /* lifecycle command */
  if(remaining(in,end,4)){if(read_i32(in,end,&count))return STATUS_BAD_VALUE;if(count!=0)return 8;} /* new buffer slot count */

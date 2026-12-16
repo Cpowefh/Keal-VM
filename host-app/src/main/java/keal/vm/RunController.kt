@@ -5,7 +5,6 @@ import android.os.*
 import android.view.Surface
 import java.io.*
 import java.lang.ref.WeakReference
-import java.nio.file.Files
 
 /** Process-wide owner; rotation reattaches a Surface, never launches another guest. */
 class RunController private constructor(private val app: Context) {
@@ -22,6 +21,8 @@ class RunController private constructor(private val app: Context) {
     private var initialized=false
     private var exporting=false
     private var stopping=false
+    private var preparing=false
+    private var finalizing=false
     private var automaticStartRequested=false
     private var automaticStartPending=false
     private var status="正在初始化"
@@ -49,10 +50,11 @@ class RunController private constructor(private val app: Context) {
     @Synchronized fun attachSurface(value: Surface) { surface=value; runtime?.nativeSetDisplaySurface(value.takeIf { it.isValid }) }
     @Synchronized fun detachSurface(value: Surface) { if(surface===value) { surface=null; runtime?.nativeSetDisplaySurface(null) } }
     @Synchronized fun displayStats(): String = runtime?.nativeDisplayStats() ?: "显示端尚未初始化；未验证桌面"
+    fun swapGuestFrame(sequence: Long, generation: Long): Int = runtime?.nativeSwapGuestFrame(sequence,generation) ?: 0
     fun copyGraphicsFrame(output: ByteArray,metadata: LongArray): Int = runtime?.nativeCopyDisplayFrame(output,metadata) ?: -1
     fun copyGraphicsFrameDirect(output: java.nio.ByteBuffer?,metadata: LongArray,sequence: Long,generation: Long): Int = runtime?.nativeCopyDisplayFrameDirect(output,metadata,sequence,generation) ?: 0
     @Synchronized fun graphicsEvent(message: String) { log(message) }
-    @Synchronized private fun snapshot()=Snapshot(status,display.toString(),initialized && worker==null && !exporting,worker!=null && !stopping,current!=null && worker==null && !exporting)
+    @Synchronized private fun snapshot()=Snapshot(status,display.toString(),initialized && worker==null && !exporting,worker!=null && !stopping && !finalizing,current!=null && worker==null && !exporting)
     private fun notifyUi() { ui.post { val value: Listener?; val s: Snapshot; synchronized(this) { value=listener.get(); s=snapshot() }; value?.changed(s) } }
     @Synchronized private fun log(message: String) {
         display.append(message).append('\n'); if(display.length>180000) display.delete(0,display.length-140000)
@@ -66,57 +68,93 @@ class RunController private constructor(private val app: Context) {
     }
     @Synchronized fun start() {
         if(!initialized || worker!=null || exporting) return
-        display.setLength(0); current=null; stopping=false; status="校验并准备客体资源（首次启动可能较慢）"
+        display.setLength(0); current=null; stopping=false; preparing=true; finalizing=false; status="校验并准备客体资源（首次启动可能较慢）"
         runtime!!.nativeResetBootCancellation(); worker=Thread(::run,"keal_vm-start").also { it.start() }; notifyUi()
     }
     private fun run() {
         var run: File?=null
         try {
             val logs=store!!; val rt=runtime!!
-            run=logs.create(BUILD,Process.myPid(),System.currentTimeMillis()); synchronized(this) { current=run }
-            log("本次运行：${run.name}\n构建：$BUILD\n只有客体真实帧进入宿主 Surface 后才记录显示；画面不等于桌面或启动完成。")
-            log("HOST_GRAPHICS_SETTING mode=${GraphicsSettings.selected(app)} guest_GPU_passthrough=no")
-            GraphicsSettings.capability?.let { log(it.report()) }
-            try { logs.prune(run,System.currentTimeMillis()) } catch(e: IOException) { log("历史日志清理未完成：${e.message}") }
-            val assets=BootInstaller.Assets { app.assets.open(it) }; val extractor=BootInstaller.Extractor(rt::nativeUnpackBootArchive); val publisher=ApexInstaller.Publisher(rt::nativePublishNoReplace)
-            var root=BootInstaller.install(File(app.filesDir,"guest"),app.cacheDir,assets,extractor)
-            root=ApexInstaller.install(root,app.cacheDir,assets,extractor,publisher)
-            root=GraphicsInstaller.install(root,app.cacheDir,assets,extractor,publisher)
-            root=GuestAppsInstaller.install(root,app.cacheDir,assets,extractor,publisher)
-            if(Thread.currentThread().isInterrupted) throw InterruptedIOException("已取消资源准备")
-            synchronized(this) { status="启动真实 composer / SurfaceFlinger / framework；等待客体帧" }; notifyUi(); logs.state(run,"RUNNING",System.currentTimeMillis())
-            val result=HostBatteryBridge(app,run).start().use {
-                log("电池来源：宿主 Android 电池 API，只读转交客体原版 Health HAL；不支持的字段不补值，不提供宿主电源控制。")
-                rt.nativeBootAttempt(root.canonicalPath,run.canonicalPath,app.applicationInfo.nativeLibraryDir)
+            var verdict="ERROR"
+            val report=try {
+                val active=logs.create(BUILD,Process.myPid(),System.currentTimeMillis()); run=active
+                synchronized(this) { current=active }
+                log("本次运行：${active.name}\n构建：$BUILD\n收到客体帧不等于宿主显示、桌面可用或启动完成。")
+                log("HOST_GRAPHICS_SETTING mode=${GraphicsSettings.selected(app)} guest_GPU_passthrough=no")
+                GraphicsSettings.capability?.let { log(it.report()) }
+                try { logs.prune(active,System.currentTimeMillis()) } catch(e: IOException) { log("历史日志清理未完成：${e.message}") }
+                val assets=BootInstaller.Assets { app.assets.open(it) }; val extractor=BootInstaller.Extractor(rt::nativeUnpackBootArchive); val publisher=ApexInstaller.Publisher(rt::nativePublishNoReplace)
+                var root=BootInstaller.install(File(app.filesDir,"guest"),app.cacheDir,assets,extractor)
+                root=ApexInstaller.install(root,app.cacheDir,assets,extractor,publisher)
+                root=GraphicsInstaller.install(root,app.cacheDir,assets,extractor,publisher)
+                root=GuestAppsInstaller.install(root,app.cacheDir,assets,extractor,publisher)
+                synchronized(this) {
+                    if(stopping || Thread.currentThread().isInterrupted) throw InterruptedIOException("已取消资源准备")
+                    preparing=false
+                    status="启动真实 composer / SurfaceFlinger / framework；等待客体帧"
+                }
+                notifyUi(); logs.state(active,"RUNNING",System.currentTimeMillis())
+                val result=HostBatteryBridge(app,active).start().use {
+                    log("电池来源：宿主 Android 电池 API，只读转交客体原版 Health HAL；不支持的字段不补值，不提供宿主电源控制。")
+                    rt.nativeBootAttempt(root.canonicalPath,active.canonicalPath,app.applicationInfo.nativeLibraryDir)
+                }
+                if(result.isBlank()) throw IOException("原生启动没有返回报告")
+                verdict=result.lineSequence().lastOrNull { it.startsWith("==> BOOT_ATTEMPT ") }?.substring(4) ?: "ERROR"
+                result
+            } catch(error: Throwable) {
+                val cancelled=synchronized(this) { preparing && stopping }
+                val reason=if(cancelled) "==> BOOT_ATTEMPT CANCELLED\nphase=preparing" else "BOOT_ATTEMPT_ERROR"
+                "$reason\n${stack(error)}\nfull_Android_boot_verified=false\n"
             }
-            Files.write(File(run,"boot_report.txt").toPath(),result.toByteArray(Charsets.UTF_8))
-            var verdict="运行已结束，系统就绪未验证"
-            for(line in result.lineSequence()) if(line.startsWith("==> BOOT_ATTEMPT ")) verdict=line.substring(4)
-            val cancelled=synchronized(this) { status=if(stopping) "已停止（未标记系统启动成功）" else verdict; stopping }
-            logs.state(run,if(cancelled) "CANCELLED" else verdict,System.currentTimeMillis()); log(result)
-        } catch(error: Throwable) {
-            synchronized(this) { status=if(stopping || error is InterruptedIOException) "已取消" else "启动失败" }
-            var result="BOOT_ATTEMPT_ERROR\n${stack(error)}\nfull_Android_boot_verified=false\n"
-            if(run!=null) try { Files.write(File(run,"boot_report.txt").toPath(),result.toByteArray(Charsets.UTF_8)); store!!.state(run,if(stopping) "CANCELLED" else "ERROR",System.currentTimeMillis()) } catch(save: IOException) { result+="\n报告保存失败：$save" }
-            log(result)
-        } finally { synchronized(this) { worker=null; stopping=false; export(true) }; notifyUi() }
+            val state=synchronized(this) {
+                preparing=false; finalizing=true
+                if(stopping || verdict=="BOOT_ATTEMPT CANCELLED") "CANCELLED" else verdict
+            }
+            var failedToSave=false
+            run?.let { active ->
+                try { logs.writeReport(active,report) }
+                catch(error: IOException) { failedToSave=true; log("报告保存失败（原始文件独立保留）：$error") }
+                try { logs.state(active,state,System.currentTimeMillis()) }
+                catch(error: IOException) { failedToSave=true; log("终态保存失败（不覆盖已保存的启动报告）：$error") }
+            }
+            synchronized(this) {
+                status=when(state) {
+                    "CANCELLED" -> "已停止（未标记系统启动成功）"
+                    "ERROR" -> "启动失败"
+                    "BOOT_ATTEMPT BLOCKED_ALARM_PACKAGE_UID" -> "启动失败：闹钟服务调用者 UID 与客体 android 包不符"
+                    else -> state
+                }
+                if(failedToSave) status+=" · 日志保存不完整"
+            }
+            log(report)
+        } finally {
+            synchronized(this) { worker=null; preparing=false; stopping=false; finalizing=false; export(true) }
+            notifyUi()
+        }
     }
     @Synchronized fun stop() {
-        val active=worker ?: return; if(stopping) return
-        stopping=true; status="正在停止本次运行"; active.interrupt(); runtime?.nativeStopBootAttempt(); log("停止请求已发送；不会把取消记为成功。"); notifyUi()
+        val active=worker ?: return; if(stopping || finalizing) return
+        stopping=true; status="正在停止本次运行"
+        // The Kotlin installers poll interruption, but Rust's streaming
+        // decoder only sees the native cancellation flag. Signal both while
+        // preparing; never interrupt the native-run or report-writing phase.
+        if(preparing) active.interrupt()
+        runtime?.nativeStopBootAttempt()
+        log("停止请求已发送；不会把取消记为成功。"); notifyUi()
     }
     fun export(automatic: Boolean) {
         val run: File
         synchronized(this) { if(worker!=null || exporting) return; run=current ?: return; exporting=true }
         log(if(automatic) "正在自动导出本次日志…" else "正在导出本次日志…"); notifyUi()
         Thread({
-            try { val destination=LogExporter.export(app,run,"App build: $BUILD\nRun: ${run.name}\nExport time: ${java.util.Date()}\nHost SDK: ${Build.VERSION.SDK_INT}"); log("Keal-VM 历史日志已清理，本次完整日志已保存：$destination") }
+            try { val result=LogExporter.export(app,run,"App build: $BUILD\nRun: ${run.name}\nExport time: ${java.util.Date()}\nHost SDK: ${Build.VERSION.SDK_INT}"); log("本次完整日志已保存：${result.path}")
+                result.cleanupWarning?.let { log("历史日志清理未完成，不影响新日志：$it") } }
             catch(error: Throwable) { log("导出失败，未宣称保存成功：${stack(error)}\n原始文件仍在：$run") }
             finally { try { store!!.prune(run,System.currentTimeMillis()) } catch(e: IOException) { log("历史记录清理未完成：${e.message}") }; synchronized(this) { exporting=false }; notifyUi() }
         },"keal_vm-export-current-run").start()
     }
     companion object {
-        const val BUILD="20261213-keal-vm-release-v53"
+        const val BUILD="20261214-keal-vm-0.0.1-Preview-surface2"
         private var instance: RunController?=null
         @JvmStatic @Synchronized fun get(context: Context): RunController = instance ?: RunController(context.applicationContext).also { instance=it }
         private fun stack(error: Throwable)=StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()

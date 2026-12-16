@@ -46,6 +46,15 @@ static void *dump_active_wire(void){
 }
 static void test_layer_buffer_commands(const struct native_wire *handle){
  unsigned fd_base=count_entries("/proc/self/fd");AParcel *in=NULL;assert(AIBinder_prepareTransaction(client,&in)==0);layer_i64(in,(int64_t)aidl_display);layer_i32(in,2);AParcel *out=call(client,1,&in);assert(AParcel_readInt64(out,&buffer_layer)==0);AParcel_delete(out);
+ /* Also exercise the last allowed layer slot, not just creation. */
+ assert(AIBinder_prepareTransaction(client,&in)==0);layer_i64(in,(int64_t)aidl_display);layer_i32(in,65);
+ out=call(client,1,&in);int64_t first=buffer_layer;assert(AParcel_readInt64(out,&buffer_layer)==0);AParcel_delete(out);
+ send_buffer(handle,65,-1,0,4,1);send_buffer(NULL,64,-1,0,4,0);
+ send_buffer(handle,64,-1,0,0,0);send_buffer(NULL,64,-1,0,0,0);
+ char *last=read_layer_dump();assert(strstr(last," slot=64 active=1 "));free(last);
+ assert(AIBinder_prepareTransaction(client,&in)==0);layer_i64(in,(int64_t)aidl_display);layer_i64(in,buffer_layer);out=call(client,3,&in);AParcel_delete(out);
+ buffer_layer=first;assert(count_entries("/proc/self/fd")==fd_base);
+ puts("GUEST_COMPOSER_LAST_LAYER_SLOT_OK cached=64 rejected=65 destroyed_fd_baseline=yes");
  /* Reject cached references to uninitialized or out-of-created-range slots,
   * malformed native handles, non-sync_file fences, stale IDs and duplicate
   * IDs before changing the first otherwise legitimate layer. */

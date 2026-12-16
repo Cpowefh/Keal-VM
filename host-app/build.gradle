@@ -1,15 +1,15 @@
-plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android'; id 'org.jetbrains.kotlin.plugin.compose' }
 
 android {
     namespace 'keal.vm'
     compileSdk 35
 
     defaultConfig {
-        applicationId "keal.vm"
+        applicationId "keal.vm.preview"
         minSdk 29
         targetSdk 35
-        versionCode 53
-        versionName "0.53-installd-owner-vibrator"
+        versionCode 1
+        versionName "0.0.1-Preview"
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -35,9 +35,22 @@ android {
 
     sourceSets { main { assets { exclude 'guest_rootfs.tar.gz', 'guest_manifest.txt', 'libguestshim.so', 'art-rootfs.tar.gz', 'HelloGuest.dex', 'FrameworkProbe.dex', 'ClockProbe.dex', 'clock-native-spec.properties' } } }
     kotlinOptions { jvmTarget = "21" }
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig true; compose true }
+}
+
+// Keep the Android install identity independent from Kotlin/JNI names.
+def channelVersion = android.defaultConfig.versionName
+def channelIds = [Release: 'keal.vm', Beta: 'keal.vm.beta', Preview: 'keal.vm.preview']
+if (!(channelVersion ==~ /[0-9]+\.[0-9]+\.[0-9]+-(Release|Beta|Preview)/) ||
+        android.defaultConfig.applicationId != channelIds[channelVersion.tokenize('-').last()]) {
+    throw new GradleException('Host versionName and applicationId must identify the same channel')
 }
 
 dependencies {
-    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.21'
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.compose.foundation:foundation:1.8.2'
+    implementation 'androidx.compose.ui:ui:1.8.2'
+    implementation 'androidx.compose.runtime:runtime:1.8.2'
+    implementation 'top.yukonga.miuix.kmp:miuix:0.4.5'
 }

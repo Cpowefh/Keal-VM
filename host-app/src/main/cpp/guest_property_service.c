@@ -98,13 +98,17 @@ int gp_service_start(const char *root,const char *area_file){
  seeded=(unsigned)initial.count;guest_properties_free(&initial);
  const char *display_profile=getenv("KEAL_VM_DISPLAY_PROFILE");
  if(display_profile){
-  if(strcmp(display_profile,"redroid-cpu-rgba-v1")){errno=ENOTSUP;return -1;}
+  int original_stream=!strcmp(display_profile,"redroid-cpu-stream-rgba-v2");
+  if(!original_stream&&strcmp(display_profile,"redroid-cpu-rgba-v1")){errno=ENOTSUP;return -1;}
   /* Guest configuration for a real software display, not measured hardware or
    * a service-ready/boot-completed property. Original guest ELF is untouched. */
   const char *names[]={"ro.hardware.egl","ro.hardware.gralloc","ro.hardware.vulkan","ro.sf.lcd_density","debug.renderengine.backend","ro.boot.redroid_width","ro.boot.redroid_height","ro.boot.redroid_fps","ro.boot.use_redroid_stream","debug.sf.nobootanimation"};
-  const char *values[]={"angle","redroid","pastel","160","gles","480","800","30","0","0"};
+  /* The stock 512px boot mask is drawn at native size. Keep 3:5 while
+   * leaving 32px on each side before the image reaches the host. */
+  const char *width=original_stream?"576":"480", *height=original_stream?"960":"800";
+  const char *values[]={"angle","redroid","pastel","160","gles",width,height,"30",original_stream?"1":"0","0"};
   for(unsigned i=0;i<sizeof(names)/sizeof(names[0]);i++)if(apply(names[i],values[i]))return -1;
-  fprintf(stderr,"GUEST_SOFTWARE_DISPLAY_CONFIG width=480 height=800 fps=30 format=RGBA8888 stream=authenticated_host_CPU_copy kernel_display_claim=no\n");
+  fprintf(stderr,"GUEST_SOFTWARE_DISPLAY_CONFIG width=%s height=%s fps=30 format=RGBA8888 stream=authenticated_host_CPU_copy original_HWC_stream=%d kernel_display_claim=no desktop_verified=no\n",width,height,original_stream);
  }
  for(unsigned i=0;i<saved_count;i++)if(apply(saved[i].key,saved[i].value))return -1;
  // Listener was actually bound before initialization; requests are accepted only

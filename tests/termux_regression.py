@@ -12,7 +12,7 @@ regression_lock=(d/'canonical-regression.lock').open('a')
 try:fcntl.flock(regression_lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
 except BlockingIOError:raise SystemExit('Another canonical regression is already running; no fixtures changed.')
 apk=r/'build-manual/Keal-VM-signed.apk';baseline=r/'tests/fixtures/external/baseline-v9.apk';sdk=r/'.toolchain/android-sdk';bt=sdk/'build-tools/35.0.0'
-result={'started_epoch':time.time(),'full_Android_boot_verified':False,'installed_app_device_retest_performed':False,'environment':'native Termux ordinary UID; not the installed Keal-VM application UID'}
+result={'started_epoch':time.time(),'full_Android_boot_verified':False,'installed_app_device_retest_performed':False,'environment':'native Termux ordinary UID; not the installed Keal-Vm application UID'}
 def run(tag,args,environment=None,timeout=180):
  out=d/(tag+'.log')
  inherited=tag=='production-private-ipc'
@@ -26,7 +26,7 @@ def member(z,name):
  with z.open(name) as f:return hashlib.file_digest(f,'sha256').hexdigest()
 try:
  policy=u/'internal-role-policy';policy.mkdir(parents=True,exist_ok=True)
- run('internal-role-policy-compile',['javac','-source','8','-target','8','-classpath',sdk/'platforms/android-35/android.jar','-d',policy,r/'guest-bootstrap/src/keal/vm/guest/KealBootstrap.java',r/'tests/InternalRoleQueryPolicyTest.java',r/'tests/SettingsSelfReadPolicyTest.java',r/'tests/ExtendedRoleQueryPolicyTest.java',r/'tests/RollbackSelfReadPolicyTest.java',r/'tests/AllowlistUserReadPolicyTest.java',r/'tests/ProviderMetadataPolicyTest.java',r/'tests/ProviderUserReadPolicyTest.java',r/'tests/ProviderOnCreateReadPolicyTest.java',r/'tests/ProviderAndroidIdReadPolicyTest.java',r/'tests/ProviderEnsureSettingsReadPolicyTest.java',r/'tests/ProviderSsaidReadPolicyTest.java',r/'tests/ProviderRestrictionsPolicyTest.java',r/'tests/CoreAttributionCheckPackagePolicyTest.java',r/'tests/DropBoxAttributionPolicyTest.java',r/'tests/RoleControllerReadPolicyTest.java',r/'tests/RoleControllerServiceQueryPolicyTest.java'])
+ run('internal-role-policy-compile',['javac','-source','8','-target','8','-classpath',sdk/'platforms/android-35/android.jar','-d',policy,r/'guest-bootstrap/src/keal/vm/guest/KealBootstrap.java',r/'tests/InternalRoleQueryPolicyTest.java',r/'tests/SettingsSelfReadPolicyTest.java',r/'tests/ExtendedRoleQueryPolicyTest.java',r/'tests/RollbackSelfReadPolicyTest.java',r/'tests/AllowlistUserReadPolicyTest.java',r/'tests/ProviderMetadataPolicyTest.java',r/'tests/ProviderUserReadPolicyTest.java',r/'tests/ProviderOnCreateReadPolicyTest.java',r/'tests/ProviderAndroidIdReadPolicyTest.java',r/'tests/ProviderEnsureSettingsReadPolicyTest.java',r/'tests/ProviderSsaidReadPolicyTest.java',r/'tests/ProviderRestrictionsPolicyTest.java',r/'tests/CoreAttributionCheckPackagePolicyTest.java',r/'tests/DropBoxAttributionPolicyTest.java',r/'tests/RoleControllerReadPolicyTest.java',r/'tests/RoleControllerServiceQueryPolicyTest.java',r/'tests/AlarmPackageFailureTest.java'])
  run('internal-role-policy-negative',['java','-cp',policy,'keal.vm.guest.InternalRoleQueryPolicyTest'])
  result['internal_role_query_policy_362_positive_negative_cases']=True
  run('settings-self-read-policy-negative',['java','-cp',policy,'keal.vm.guest.SettingsSelfReadPolicyTest'])
@@ -36,8 +36,9 @@ try:
  result['rollback_original_PID_self_bootstrap_read_103_positive_negative_cases']=True
  run('allowlist-self-read-policy-negative',['java','-cp',policy,'keal.vm.guest.AllowlistUserReadPolicyTest'])
  result['first_boot_allowlist_PID_self_metadata_read_74_positive_negative_cases']=True
- for test in ['ProviderMetadataPolicyTest','ProviderUserReadPolicyTest','ProviderOnCreateReadPolicyTest','ProviderAndroidIdReadPolicyTest','ProviderEnsureSettingsReadPolicyTest','ProviderSsaidReadPolicyTest','ProviderRestrictionsPolicyTest','CoreAttributionCheckPackagePolicyTest','DropBoxAttributionPolicyTest','RoleControllerReadPolicyTest','RoleControllerServiceQueryPolicyTest']:run(test,['java','-cp',policy,'keal.vm.guest.'+test])
+ for test in ['ProviderMetadataPolicyTest','ProviderUserReadPolicyTest','ProviderOnCreateReadPolicyTest','ProviderAndroidIdReadPolicyTest','ProviderEnsureSettingsReadPolicyTest','ProviderSsaidReadPolicyTest','ProviderRestrictionsPolicyTest','CoreAttributionCheckPackagePolicyTest','DropBoxAttributionPolicyTest','RoleControllerReadPolicyTest','RoleControllerServiceQueryPolicyTest','AlarmPackageFailureTest']:run(test,['java','-cp',policy,'keal.vm.guest.'+test])
  result['provider_original_metadata_and_migration_read_positive_negative_policy_checks']=True
+ result['alarm_original_denial_failure_only_diagnostics']=True
 
  run('development-fixture-lock-negative',[sys.executable,r/'tests/diagnostic_fixture_lock_test.py'])
  result['development_diagnostic_refuses_canonical_fixture_before_compile_or_spawn']=True
@@ -56,7 +57,7 @@ try:
  result.update(apk=str(apk),apk_sha256=digest(apk),apk_bytes=apk.stat().st_size)
  native=integration/'production-native';native.mkdir(parents=True,exist_ok=True)
  for p in native.glob('*.so'):p.unlink()
- expected={'libkeal_vm.so','libguestdiag.so','libguestboot.so','libguestbinderbroker.so','libguestlinker.so','libguestapp_process.so','libc++.so','libnativehelper.so','libsigchain.so','libguestcomposerservice.so','libguestsurfaceflinger.so','libguestbootanimation.so','libguestsuspendservice.so','libguesthealthservice.so','libkeal_vm_helloworld.so','libguestinstalld.so','libguestpowerservice.so'}
+ expected={'libkeal_vm.so','libguestdiag.so','libguestboot.so','libguestbinderbroker.so','libguestlinker.so','libguestapp_process.so','libc++.so','libnativehelper.so','libsigchain.so','libguestcomposerservice.so','libguestsurfaceflinger.so','libguestbootanimation.so','libguestsuspendservice.so','libguesthealthservice.so','libguestinstalld.so','libguestpowerservice.so','libandroidx.graphics.path.so'}
  with zipfile.ZipFile(apk) as z,zipfile.ZipFile(baseline) as old:
   assert z.testzip() is None,'corrupt APK zip member'
   assets={x for x in z.namelist() if x.startswith('assets/')};assert assets=={'assets/boot-rootfs.tar.gz','assets/boot-runtime.properties','assets/apex-supplement.tar.gz','assets/apex-runtime.properties','assets/graphics-supplement.tar.gz','assets/graphics-runtime.properties','assets/graphics-manifest.json','assets/guest-apps.tar.gz','assets/guest-apps-runtime.properties','assets/guest-apps-manifest.json'},assets
@@ -74,20 +75,19 @@ try:
   dependencies[p.name]=re.findall(r'Shared library: \[([^\]]+)\]',text)
  result['ELF_dependencies']=dependencies;result['no_Termux_private_runtime_dependency_in_APK']=True
  symbols=run('production-jni-symbols',['nm','-D','--defined-only',native/'libkeal_vm.so'])
- jni=set(re.findall(r'Java_keal_vm_GuestRuntime_\w+',symbols));assert jni=={'Java_keal_vm_GuestRuntime_'+x for x in ['nativeBootAttempt','nativeStopBootAttempt','nativeResetBootCancellation','nativeUnpackBootArchive','nativePublishNoReplace','nativeSetDisplaySurface','nativeDisplayStats','nativeCopyDisplayFrame','nativeCopyDisplayFrameDirect']},jni
+ jni=set(re.findall(r'Java_keal_vm_GuestRuntime_\w+',symbols));assert jni=={'Java_keal_vm_GuestRuntime_'+x for x in ['nativeBootAttempt','nativeStopBootAttempt','nativeResetBootCancellation','nativeUnpackBootArchive','nativePublishNoReplace','nativeSetDisplaySurface','nativeDisplayStats','nativeCopyDisplayFrame','nativeCopyDisplayFrameDirect','nativeSwapGuestFrame']},jni
  certs=[]
  for tag,file in [('new',apk),('baseline',baseline)]:
   text=run('signature-'+tag,['java','-jar',bt/'lib/apksigner.jar','verify','--verbose','--print-certs',file]);certs.append([x for x in text.splitlines() if 'certificate SHA-256 digest:' in x])
  assert certs[0] and certs[0]==certs[1],'signing identity changed';result['signer_unchanged']=True
  run('actual-zipalign',[bt/'zipalign','-c','-P','16','4',apk]);result['actual_signed_APK_alignment_passed']=True
  badging=run('manifest',['aapt2','dump','badging',apk])
- assert "package: name='keal.vm'" in badging,"Wrong Android applicationId; identity migration not present"
- assert "application-label:'Keal-VM'" in badging,"Wrong visible application name"
- build_gradle=(r/'host-app/build.gradle').read_text()
- expected_code=re.search(r'(?m)^\s*versionCode\s+(\d+)\s*$',build_gradle)
- expected_name=re.search(r'(?m)^\s*versionName\s+\"([^\"]+)\"\s*$',build_gradle)
- assert expected_code and expected_name,'current Gradle version metadata missing'
- assert f"versionCode='{expected_code.group(1)}'" in badging and f"versionName='{expected_name.group(1)}'" in badging
+ sys.path.insert(0,str(r/'scripts'))
+ from miuix_build import host_identity
+ _,app_id,version,code=host_identity((r/'host-app/build.gradle').read_text())
+ assert f"package: name='{app_id}'" in badging,'Wrong Android applicationId'
+ assert "application-label:'Keal-Vm'" in badging,'Wrong visible application name'
+ assert f"versionCode='{code}'" in badging and f"versionName='{version}'" in badging
  result['APK_version_matches_current_build_configuration']=True
  classes=u/'java';classes.mkdir(parents=True,exist_ok=True)
  stdlib=r/'.toolchain/kotlin-2.1.20/kotlin-stdlib-2.0.21.jar'
@@ -114,6 +114,15 @@ try:
  result['display_snapshot_atomic_JNI_bounds_and_Rust_row_copy_tests']=True
  run('decoder-compile',[*cflags,r/'tests/boot_unpack_cli.c',r/'host-app/src/main/cpp/vm_boot_unpack.c',rust_host,sdk/'ndk/30.0.15729638/toolchains/llvm/prebuilt/linux-arm64/sysroot/usr/lib/aarch64-linux-android/libz.a','-o',u/'unpack-cli'])
  run('decoder-security',[sys.executable,r/'tests/streaming_unpack_security.py','--decoder',u/'unpack-cli','--work-dir',u/'stream-security']);result['production_streaming_decoder_security_tests']=True
+ import io,tarfile,tempfile
+ with tempfile.TemporaryDirectory(dir=u,prefix='unpack-stop-') as work:
+  folder=Path(work);(folder/'partial').mkdir();(folder/'retry').mkdir();archive=folder/'one.tar.gz'
+  with tarfile.open(archive,'w:gz',format=tarfile.USTAR_FORMAT) as z:
+   entry=tarfile.TarInfo('sample');entry.size=1048576;z.addfile(entry,io.BytesIO(bytes(entry.size)))
+  run('unpack-stop-compile',[*cflags,'-DKEAL_VM_HEADLESS_DISPLAY_TEST',r/'tests/boot_unpack_cancel_test.c',r/'host-app/src/main/cpp/vm_boot_unpack.c',r/'host-app/src/main/cpp/vm_display.c',rust_host,sdk/'ndk/30.0.15729638/toolchains/llvm/prebuilt/linux-arm64/sysroot/usr/lib/aarch64-linux-android/libz.a','-Wl,--wrap=gzread','-o',folder/'cancel'])
+  run('unpack-stop',[folder/'cancel',archive,folder/'partial',folder/'retry'])
+  assert 0<(folder/'partial/sample').stat().st_size<entry.size and (folder/'retry/sample').stat().st_size==entry.size
+  result['native_stop_interrupts_streaming_decoder_and_retry_succeeds']=True
  # Keep native Unix pathname sockets below sockaddr_un's 108-byte limit.
  root=r/'diagnostics/boot-root'
  # Managed test root only; never the installed app's guest or user-data directory.
@@ -211,36 +220,36 @@ try:
  result['fresh_full_boot_fixture_preserves_production_exclusive_create_guard']=True
  assert 'full_Android_boot_verified=false' in report
  raw=(full/'boot_stderr.log').read_text(errors='replace');broker_raw=(full/'private_binder_stderr.log').read_text(errors='replace')
- assert 'VERSE_APEX_CATALOG_REGISTERED active_modules=32 factory_packages=33' in raw,'real factory APEX Binder service did not register: '+raw[-3500:]
+ assert 'KealVM_APEX_CATALOG_REGISTERED active_modules=32 factory_packages=33' in raw,'real factory APEX Binder service did not register: '+raw[-3500:]
  assert 'PRIVATE_SERVICE_REGISTER name=apexservice' in broker_raw,'apexservice was not registered with the actual private ServiceManager'
- assert 'VERSE_APEX_QUERY method=getActivePackages count=32' in raw,'original framework did not receive actual APEX records: '+raw[-3500:]
+ assert 'KealVM_APEX_QUERY method=getActivePackages count=32' in raw,'original framework did not receive actual APEX records: '+raw[-3500:]
  assert 'Waited one second for apexservice' not in raw and 'waitForApexService' not in raw,'APEX dependency remains unresolved'
  result['real_factory_APEX_Binder_service_registered_and_queried']=True
  assert 'PermissionController@' in raw and 'Parse times for' in raw,'original APEX PermissionController APK was not parsed'
  count=re.search(r'Finished scanning system apps\. Time: .*?packageCount: (\d+)',raw)
  assert count and int(count.group(1))>=135,'APEX APK system scan did not reach complete pinned factory inventory'
  for role in ['installer','uninstaller','permission-controller','storage-manager','setup-wizard']:
-  assert 'VERSE_INTERNAL_ROLE_VISIBILITY role='+role+' candidate=' in raw,'original constructor role unresolved: '+role
- assert 'VERSE_INTERNAL_ROLE_CLIENT_INSTALLED original_global_filter_unchanged=yes' in raw
+  assert 'KealVM_INTERNAL_ROLE_VISIBILITY role='+role+' candidate=' in raw,'original constructor role unresolved: '+role
+ assert 'KealVM_INTERNAL_ROLE_CLIENT_INSTALLED original_global_filter_unchanged=yes' in raw
  assert 'There must be exactly one installer; found []' not in raw and 'There must be exactly one permissions manager; found []' not in raw
  result['factory_APEX_physical_path_partition_match_and_original_135_package_scan']=True
  result['original_PMS_constructor_five_real_role_candidates_no_inventory_or_UID_override']=True
  for role in ['services-extension','permission-controller-metadata','sdk-sandbox']:
-  assert 'VERSE_INTERNAL_ROLE_VISIBILITY role='+role+' candidate=' in raw,'original extended constructor role unresolved: '+role
+  assert 'KealVM_INTERNAL_ROLE_VISIBILITY role='+role+' candidate=' in raw,'original extended constructor role unresolved: '+role
  assert 'PRIVATE_SERVICE_REGISTER name=package ' in broker_raw and 'PRIVATE_SERVICE_REGISTER name=package_native ' in broker_raw,'original PMS did not finish construction/publish actual package services'
- assert 'VERSE_INTERNAL_USER_SELF_READ_AUTH' in raw and 'original_UID_permission_result=-1 original_AMS_PID_self_result=0' in raw
+ assert 'KealVM_INTERNAL_USER_SELF_READ_AUTH' in raw and 'original_UID_permission_result=-1 original_AMS_PID_self_result=0' in raw
  result['original_PMS_constructor_completed_and_real_package_and_package_native_published']=True
  result['explicit_internal_user_read_uses_original_AMS_PID_self_authority_not_UID_grant']=True
- assert 'VERSE_PROVIDER_SETUP_METADATA original_PMS_selected_value=' in raw,'original SettingsProvider metadata client did not reach actual guarded read'
- assert 'VERSE_PROVIDER_METADATA_NEGATIVE original_public_direct=SecurityException nonmatching_local_client=SecurityException' in raw,'original public/foreign metadata denial not verified'
+ assert 'KealVM_PROVIDER_SETUP_METADATA original_PMS_selected_value=' in raw,'original SettingsProvider metadata client did not reach actual guarded read'
+ assert 'KealVM_PROVIDER_METADATA_NEGATIVE original_public_direct=SecurityException nonmatching_local_client=SecurityException' in raw,'original public/foreign metadata denial not verified'
  result['original_SettingsProvider_internal_PMS_selected_metadata_and_original_public_denial_verified']=True
  if 'FATAL EXCEPTION:' in raw:
   terminal=raw.split('FATAL EXCEPTION:')[-1]
   assert not ('SettingsProvider$SettingsRegistry.migrateAllLegacySettingsIfNeededLocked' in terminal and ('UserManagerService.checkCreateUsersPermission' in terminal or 'UserManagerService.checkQueryOrCreateUsersPermission' in terminal)),'original provider migration USER METADATA check still fatal (unrelated later errors remain explicit)'
- result['original_provider_private_data_initialization_observed']='VERSE_PRIVATE_PROVIDER_DATA actual_path=' in raw
+ result['original_provider_private_data_initialization_observed']='KealVM_PRIVATE_PROVIDER_DATA actual_path=' in raw
  result['original_provider_database_or_settings_success_not_inferred_from_directory_marker']=True
  assert 'PRIVATE_SERVICE_REGISTER name=settings ' in broker_raw and 'PRIVATE_SERVICE_REGISTER name=device_config ' in broker_raw,'original SettingsProvider.onCreate services did not publish'
- assert 'VERSE_PROVIDER_RESTRICTIONS_SUBSCRIBED original_public_direct=SecurityException nonmatching_local_client=SecurityException' in raw,'original UMS local listener registration with retained original/foreign denial not observed'
+ assert 'KealVM_PROVIDER_RESTRICTIONS_SUBSCRIBED original_public_direct=SecurityException nonmatching_local_client=SecurityException' in raw,'original UMS local listener registration with retained original/foreign denial not observed'
  assert 'original_listener_list_contains_bridge=yes' in raw,'actual original UMS callback storage not verified'
  result['original_SettingsProvider_onCreate_services_published_no_desktop_or_boot_claim']=True
  result['original_UMS_local_listener_subscription_exact_original_callback_bridge_public_denial_retained']=True

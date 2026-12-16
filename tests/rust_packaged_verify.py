@@ -17,8 +17,11 @@ try:
  assert '2c81f439c59bc1d5163b0775d9e01313976554ebbf6d5511399396cdb48b4bf6' in signature
  run('verify-v49-alignment',[BT/'zipalign','-c','-P','16','4',APK])
  badging=run('verify-v49-manifest',['aapt2','dump','badging',APK])
- assert "package: name='keal.vm'" in badging,"Wrong Android applicationId; identity migration not present"
- assert "application-label:'Keal-VM'" in badging,"Wrong visible application name"
+ sys.path.insert(0,str(R/'scripts'))
+ from miuix_build import host_identity
+ app_id=host_identity((R/'host-app/build.gradle').read_text())[1]
+ assert f"package: name='{app_id}'" in badging
+ assert "application-label:'Keal-Vm'" in badging,"Wrong visible application name"
  configuration=(R/'host-app/build.gradle').read_text()
  code=re.search(r'(?m)^\s*versionCode\s+(\d+)',configuration).group(1)
  name=re.search(r'(?m)^\s*versionName\s+"([^"]+)"',configuration).group(1)
@@ -26,7 +29,7 @@ try:
  result.update(apk=str(APK),apk_sha256=digest(APK),apk_bytes=APK.stat().st_size,signature_v3=True,original_signer=True,zipalign_16KiB=True)
  with zipfile.ZipFile(APK) as z:
   assert z.testzip() is None
-  for name in ['libkeal_vm.so','libguestboot.so','libkeal_vm_helloworld.so']:
+  for name in ['libkeal_vm.so','libguestboot.so']:
    path=N/name;path.write_bytes(z.read('lib/arm64-v8a/'+name));path.chmod(0o700)
    assert digest(path)==digest(R/'build-manual/lib/arm64-v8a'/name)
    dynamic=subprocess.check_output(['readelf','-d',str(path)],text=True)
@@ -37,8 +40,6 @@ try:
    needed={'libkeal_vm.so':['keal_vm_decode_boot_archive','keal_vm_display_dimensions','keal_vm_publish_noreplace_rust'],'libguestboot.so':['keal_vm_normalize_path','keal_vm_display_dimensions','keal_vm_installd_owner_permitted']}.get(name,[])
    assert all(' T '+s+'\n' in symbols for s in needed)
    (D/('packaged-'+name+'-elf.txt')).write_text(dynamic+'\n'+symbols)
-  hello=run('packaged-hello',[N/'libkeal_vm_helloworld.so'])
-  assert 'Hello World from Rust on Android Bionic' in hello
   assets=[i.filename for i in z.infolist() if i.filename.startswith('assets/')]
   for name in assets:
    with z.open(name) as f:assert hashlib.file_digest(f,'sha256').hexdigest()==digest(R/'host-app/src/main'/name)

@@ -4,12 +4,30 @@ Uses explicitly prepared developer root/native files; no host Binder or props.
 """
 from pathlib import Path
 import argparse,fcntl,hashlib,json,os,secrets,signal,subprocess,time,zipfile
-parser=argparse.ArgumentParser();parser.add_argument('--mode',choices=['all','angle','dispatcher','hardwarebuffer','surfaceflinger','contract','contract-disabled','contract-rejected','unixsocket','hwcomposer','hwcomposer-adapter','hwcomposer-frame','stream-contract','stream-contract-disabled','composer-aidl','composer-aidl-disabled','composer-aidl-frame','composer-aidl-layers','composer-aidl-remote-query','composer-aidl-remote-frame','composer-aidl-remote-death','composer-aidl-buffers','composer-aidl-remote-buffers','composer-aidl-fences','composer-aidl-remote-fences','composer-aidl-present','composer-aidl-remote-present'],default='all');parser.add_argument('--binder-trace',action='store_true');parser.add_argument('--apk',type=Path);parser.add_argument('--integrated-shim',action='store_true');parser.add_argument('--mapper-shim',action='store_true');parser.add_argument('--stream-lifetime',action='store_true');parser.add_argument('--composer-interface',action='store_true');parser.add_argument('--guest-root',type=Path,required=True);parser.add_argument('--native-dir',type=Path,required=True);parser.add_argument('--work-dir',type=Path,required=True);a=parser.parse_args()
+parser=argparse.ArgumentParser();parser.add_argument('--cpu-sink-classes',type=Path);parser.add_argument('--cpu-sink-jni',type=Path);parser.add_argument('--mode',choices=['all','composer-aidl-cpu-pixels','angle','dispatcher','hardwarebuffer','surfaceflinger','contract','contract-disabled','contract-rejected','unixsocket','hwcomposer','hwcomposer-adapter','hwcomposer-frame','stream-contract','stream-contract-disabled','composer-aidl','composer-aidl-disabled','composer-aidl-frame','composer-aidl-layers','composer-aidl-remote-query','composer-aidl-remote-frame','composer-aidl-remote-death','composer-aidl-buffers','composer-aidl-remote-buffers','composer-aidl-fences','composer-aidl-remote-fences','composer-aidl-present','composer-aidl-remote-present'],default='all');parser.add_argument('--binder-trace',action='store_true');parser.add_argument('--apk',type=Path);parser.add_argument('--integrated-shim',action='store_true');parser.add_argument('--mapper-shim',action='store_true');parser.add_argument('--stream-lifetime',action='store_true');parser.add_argument('--composer-interface',action='store_true');parser.add_argument('--guest-root',type=Path,required=True);parser.add_argument('--native-dir',type=Path,required=True);parser.add_argument('--work-dir',type=Path,required=True);a=parser.parse_args()
 r=Path(__file__).resolve().parents[1];root=a.guest_root.resolve();native=a.native_dir.resolve();work=a.work_dir.resolve()
 lock=(root/'data/keal_vm-graphics-test.lock').open('a')
 try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
 except BlockingIOError:raise SystemExit('Guest graphics fixture busy; no process started or fixture modified.')
 work.mkdir(parents=True,exist_ok=False)
+cpu=a.mode=='composer-aidl-cpu-pixels'
+if cpu:
+ if not (a.cpu_sink_classes and a.cpu_sink_jni and a.integrated_shim and a.stream_lifetime and a.composer_interface):
+  parser.error('CPU pixel mode requires the isolated JNI receiver, integrated shim, stream lifetime and composer interface')
+ if (root/'ipc').is_symlink() or (root/'ipc/hwcomposer.sock').is_symlink():raise SystemExit('Unsafe developer IPC fixture')
+ runtime_lock=(root/'data/keal_vm-runtime.lock').open('a')
+ fcntl.flock(runtime_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+elif a.composer_interface:
+ overrides=root/'system/etc/keal_vm-boot-overrides.prop'
+ if not overrides.is_file():raise SystemExit('Composer integration requires a dedicated guest Stream profile; no production display profile is injected.')
+ profile={}
+ for line in overrides.read_text().splitlines():
+  item=line.strip()
+  if item and not item.startswith('#') and '=' in item:
+   key,value=item.split('=',1);profile[key.strip()]=value.strip()
+ expected={'ro.boot.redroid_width':'64','ro.boot.redroid_height':'64','ro.boot.use_redroid_stream':'1'}
+ if any(profile.get(k)!=v for k,v in expected.items()):raise SystemExit('Composer integration fixture must enable original 64x64 Redroid Stream in its private guest properties.')
+ if not (root/'ipc').is_dir():raise SystemExit('Composer integration fixture lacks its private ipc directory.')
 libs=[str(native)]+[str(root/x.lstrip('/')) for x in (root/'system/etc/keal_vm-boot-libraries.list').read_text().splitlines() if x and not x.startswith('#')]
 libs.extend([str(root/'vendor/lib64'),str(root/'vendor/lib64/hw')]);names=['keal_vm_guest','system','com_android_art','sphal']
 cfg=work/'ld.config.txt';permitted=':'.join(map(str,[root,native,work]));lines=['dir.probe = '+str(native),'[probe]','additional.namespaces = '+','.join(names),'namespace.default.isolated = true','namespace.default.visible = true','namespace.default.search.paths = '+':'.join(libs),'namespace.default.permitted.paths = '+permitted]
@@ -23,6 +41,8 @@ if a.mapper_shim:
 if a.integrated_shim:env['KEAL_VM_GRAPHICS_PASSTHROUGH']='1'
 if a.stream_lifetime:env['KEAL_VM_REDROID_STREAM_LIFETIME']='1'
 if a.composer_interface:env['KEAL_VM_COMPOSER_INTERFACE_TEST']='1'
+if cpu:
+ env.update(KEAL_VM_DISPLAY_PROFILE='redroid-cpu-stream-rgba-v2',KEAL_VM_COMPOSER_SERVICE_EXPERIMENT='1',KEAL_VM_TEST_CPU_PIXELS='1',KEAL_VM_DISPLAY_SOCKET='keal_vm.cpu.'+secrets.token_hex(10),KEAL_VM_DISPLAY_TOKEN=secrets.token_hex(16))
 if a.binder_trace:env['KEAL_VM_BINDER_TRACE']='1'
 apk_checks={}
 if a.apk:
@@ -36,6 +56,13 @@ def launch(tag,args,e,passed=()):
  with (work/(tag+'.stdout')).open('wb') as out,(work/(tag+'.stderr')).open('wb') as err:p=subprocess.Popen(list(map(str,args)),env=e,stdout=out,stderr=err,start_new_session=True,pass_fds=passed)
  children.append(p);return p
 try:
+ if cpu:
+  sink_env=dict(os.environ,KEAL_VM_DISPLAY_SOCKET=env['KEAL_VM_DISPLAY_SOCKET'],KEAL_VM_DISPLAY_TOKEN=env['KEAL_VM_DISPLAY_TOKEN'])
+  sink=launch('receiver',['java','-cp',a.cpu_sink_classes.resolve(),'keal.vm.DisplayCpuPixelsTest',a.cpu_sink_jni.resolve(),work],sink_env)
+  until=time.monotonic()+10
+  while 'CPU_JNI_READY' not in (work/'receiver.stdout').read_text(errors='replace'):
+   assert sink.poll() is None and time.monotonic()<until,'JNI pixel receiver startup failed'
+   time.sleep(.02)
  broker_env=dict(env);broker_env.pop('LD_PRELOAD');broker=launch('broker',[native/'libguestlinker.so',native/'libguestbinderbroker.so'],broker_env);time.sleep(.3);assert broker.poll() is None
  for mode in (['angle','dispatcher'] if a.mode=='all' else [a.mode]):
   outdir=work/mode;outdir.mkdir();e=dict(env,KEAL_VM_BOOT_LOG_DIR=str(outdir));
@@ -51,7 +78,7 @@ try:
    e['KEAL_VM_COMPOSER_REMOTE_TEST']='1'
    if mode=='composer-aidl-remote-death':e['KEAL_VM_COMPOSER_REMOTE_CRASH_TEST']='1'
   if mode in ['composer-aidl-buffers','composer-aidl-remote-buffers']:e['KEAL_VM_COMPOSER_LAYER_BUFFER_TEST']='1'
-  if mode=='composer-aidl-layers':e['KEAL_VM_COMPOSER_LAYER_TEST']='1' 
+  if mode=='composer-aidl-layers':e['KEAL_VM_COMPOSER_LAYER_TEST']='1'
   if mode=='composer-aidl-disabled':e.pop('KEAL_VM_COMPOSER_INTERFACE_TEST',None)
   passed=()
   if mode in ['composer-aidl-fences','composer-aidl-remote-fences','composer-aidl-present','composer-aidl-remote-present']:
@@ -61,11 +88,27 @@ try:
    e['KEAL_VM_TEST_SYNC_DEVICE_FD']=str(device)
    if mode.endswith('-fences'):e['KEAL_VM_COMPOSER_FENCE_TEST']='1'
    else:e['KEAL_VM_COMPOSER_PRESENT_TEST']='1'
-  p=launch(mode,[native/'libguestlinker.so',native/('libcomposeraidlframeprobe.so' if mode in ['composer-aidl-frame','composer-aidl-layers','composer-aidl-remote-frame','composer-aidl-buffers','composer-aidl-remote-buffers','composer-aidl-fences','composer-aidl-remote-fences','composer-aidl-present','composer-aidl-remote-present'] else 'libcomposeraidlprobe.so' if mode.startswith('composer-aidl') else 'libstreamlifetimeprobe.so' if mode.startswith('stream-contract') else 'libunixsocketprobe.so' if mode=='unixsocket' else 'libhwcstreamframeprobe.so' if mode=='hwcomposer-frame' else 'libhwcomposerprobe.so' if mode.startswith('hwcomposer') else 'libgraphicscontract.so' if mode.startswith('contract') else 'libhardwarebufferprobe.so' if mode=='hardwarebuffer' else 'libsurfaceflingerprobe.so' if mode=='surfaceflinger' else 'libgraphicsprobe.so')]+(['disabled'] if mode in ['composer-aidl-disabled','stream-contract-disabled'] else [] if mode in ['composer-aidl','composer-aidl-frame','composer-aidl-layers','composer-aidl-remote-query','composer-aidl-remote-frame','composer-aidl-remote-death','composer-aidl-buffers','composer-aidl-remote-buffers','composer-aidl-fences','composer-aidl-remote-fences','composer-aidl-present','composer-aidl-remote-present'] else [] if mode=='stream-contract' else ['adapter'] if mode=='hwcomposer-adapter' else ['rejected'] if mode=='contract-rejected' else ['disabled'] if mode=='contract-disabled' else [] if mode in ['unixsocket','hwcomposer','contract'] else [] if mode in ['hardwarebuffer','surfaceflinger','contract','contract-disabled','contract-rejected','unixsocket','hwcomposer','hwcomposer-adapter','hwcomposer-frame','stream-contract','stream-contract-disabled','composer-aidl','composer-aidl-disabled'] else [mode]),e,passed)
+  p=launch(mode,[native/'libguestlinker.so',native/('libcomposeraidlframeprobe.so' if cpu or mode in ['composer-aidl-frame','composer-aidl-layers','composer-aidl-remote-frame','composer-aidl-buffers','composer-aidl-remote-buffers','composer-aidl-fences','composer-aidl-remote-fences','composer-aidl-present','composer-aidl-remote-present'] else 'libcomposeraidlprobe.so' if mode.startswith('composer-aidl') else 'libstreamlifetimeprobe.so' if mode.startswith('stream-contract') else 'libunixsocketprobe.so' if mode=='unixsocket' else 'libhwcstreamframeprobe.so' if mode=='hwcomposer-frame' else 'libhwcomposerprobe.so' if mode.startswith('hwcomposer') else 'libgraphicscontract.so' if mode.startswith('contract') else 'libhardwarebufferprobe.so' if mode=='hardwarebuffer' else 'libsurfaceflingerprobe.so' if mode=='surfaceflinger' else 'libgraphicsprobe.so')]+(['disabled'] if mode in ['composer-aidl-disabled','stream-contract-disabled'] else [] if mode in ['composer-aidl','composer-aidl-frame','composer-aidl-layers','composer-aidl-remote-query','composer-aidl-remote-frame','composer-aidl-remote-death','composer-aidl-buffers','composer-aidl-remote-buffers','composer-aidl-fences','composer-aidl-remote-fences','composer-aidl-present','composer-aidl-remote-present'] else [] if mode=='stream-contract' else ['adapter'] if mode=='hwcomposer-adapter' else ['rejected'] if mode=='contract-rejected' else ['disabled'] if mode=='contract-disabled' else [] if mode in ['unixsocket','hwcomposer','contract'] else [] if mode in ['hardwarebuffer','surfaceflinger','contract','contract-disabled','contract-rejected','unixsocket','hwcomposer','hwcomposer-adapter','hwcomposer-frame','stream-contract','stream-contract-disabled','composer-aidl','composer-aidl-disabled'] else [mode]),e,passed)
   timed_out=False
   try:p.wait(timeout=40)
   except subprocess.TimeoutExpired:timed_out=True;os.killpg(p.pid,signal.SIGKILL);p.wait(timeout=5)
   stdout=(work/(mode+'.stdout')).read_text(errors='replace');stderr=(work/(mode+'.stderr')).read_text(errors='replace')
+  if cpu and p.returncode==0:
+   sink_result=sink.wait(timeout=10)
+   assert sink_result==0 and 'CPU_JNI_EXACT_PIXELS_OK' in (work/'receiver.stdout').read_text(),'JNI exact pixels not verified'
+   assert 'GUEST_COMPOSER_CPU_PRESENT_OK' in stdout and 'GUEST_COMPOSER_CPU_CLOSE_OK' in stdout
+   assert 'GUEST_COMPOSER_CPU_STREAM_CLOSED reader_joined=yes' in stderr and 'original_stream_fd_verified=1' in stderr
+   assert 'GUEST_REDROID_STREAM_WORKER_JOINED' in stderr and 'HOST_DISPLAY_CLOSED received=8 Surface_posts=0 rejected=0' in (work/'display_bridge.log').read_text()
+   assert 'GUEST_COMPOSER_BACKEND_CLOSED' in stderr and 'GUEST_COMPOSER_STREAM_FRAME_MISMATCH' not in stderr
+   result['original_stream_to_direct_JNI_pixels_verified']=True
+  if not cpu and mode.startswith('composer-aidl-') and mode.endswith(('-frame','-layers','-buffers','-fences','-present')) and p.returncode==0:
+   assert 'GUEST_COMPOSER_AIDL_FRAME_OK' in stdout
+   backend_stderr=(work/'remote-server.stderr').read_text(errors='replace') if mode.startswith('composer-aidl-remote-') else stderr
+   assert 'Validate was called more than once' not in backend_stderr,'invalid HWC1 validation cycle'
+   assert 'GUEST_COMPOSER_LAYER_SLOTS_OK' in stdout and 'GUEST_COMPOSER_SURFACEFLINGER_VALIDATE_OK' in stdout
+   assert 'GUEST_HWC_STREAM_FRESH_CONSUMER_PIXEL_OK' in stdout and 'GUEST_COMPOSER_COMMAND_NEGATIVE_OK' in stdout
+   if mode.endswith('-buffers'):assert 'GUEST_COMPOSER_LAST_LAYER_SLOT_OK' in stdout
+   if mode.endswith('-layers'):assert 'present_or_validate=original_reader_validated' in stdout
   remote_closed=False
   if mode.startswith('composer-aidl-remote-') and p.returncode==0:
    assert server.wait(timeout=10)==0,'actual remote backend failed to close'

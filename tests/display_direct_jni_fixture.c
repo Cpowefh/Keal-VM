@@ -11,3 +11,12 @@ JNIEXPORT void JNICALL Java_keal_vm_DisplayDirectJniTest_fixture(JNIEnv *env,jcl
 JNIEXPORT void JNICALL Java_keal_vm_DisplayDirectJniTest_reset(JNIEnv *env,jclass cls){
  (void)env;(void)cls;pthread_mutex_lock(&display_lock);free(latest);latest=NULL;latest_width=latest_height=0;pthread_mutex_unlock(&display_lock);
 }
+
+/* Only start/stop the production receiver. No synthetic frame setter is
+ * involved in DisplayCpuPixelsTest. The Java reader uses the shipped JNI. */
+JNIEXPORT jint JNICALL Java_keal_vm_DisplayCpuPixelsTest_start(JNIEnv *env,jclass cls,jstring logs){
+ (void)cls;const char *path=(*env)->GetStringUTFChars(env,logs,NULL);if(!path)return -1;
+ int result=vm_display_start(getenv("KEAL_VM_DISPLAY_SOCKET"),getenv("KEAL_VM_DISPLAY_TOKEN"),path);
+ (*env)->ReleaseStringUTFChars(env,logs,path);return result;
+}
+JNIEXPORT void JNICALL Java_keal_vm_DisplayCpuPixelsTest_stop(JNIEnv *env,jclass cls){(void)env;(void)cls;vm_display_stop();}

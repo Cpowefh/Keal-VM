@@ -2,15 +2,26 @@
 """Original installd on an isolated development root; explicit single-UID profile."""
 from pathlib import Path
 import argparse,fcntl,hashlib,json,os,secrets,shutil,signal,subprocess,time,zipfile
-p=argparse.ArgumentParser();p.add_argument("--native-dir",type=Path);p.add_argument("--apk",type=Path);p.add_argument("--work-dir",type=Path);p.add_argument("--single-uid",action="store_true");p.add_argument("--rpc",action="store_true");p.add_argument("--owner-boundaries",action="store_true");p.add_argument("--require-original-rpc-denial",action="store_true");a=p.parse_args()
-R=Path(__file__).resolve().parents[1];D=R/'diagnostics/review-20261212-v49-boot/installd-probe';D=a.work_dir.resolve() if a.work_dir else D;D.mkdir(parents=True,exist_ok=True)
-N=a.native_dir.resolve() if a.native_dir else R/'build-manual/lib/arm64-v8a';ROOT=R/'diagnostics/review-20261212-v49-boot/installd-probe/root';SOURCE=R/'diagnostics/boot-root'
+p=argparse.ArgumentParser();p.add_argument("--native-dir",type=Path);p.add_argument("--apk",type=Path);p.add_argument("--work-dir",type=Path);p.add_argument("--single-uid",action="store_true");p.add_argument("--rpc",action="store_true");p.add_argument("--owner-boundaries",action="store_true");p.add_argument("--require-original-rpc-denial",action="store_true");p.add_argument("--source-root",type=Path,help="clone this developer image to a NEW --work-dir/root; never reuse its data");a=p.parse_args()
+if a.require_original_rpc_denial and not a.rpc:p.error('--require-original-rpc-denial requires --rpc')
+R=Path(__file__).resolve().parents[1];default=R/'diagnostics/review-20261212-v49-boot/installd-probe'
+N=a.native_dir.resolve() if a.native_dir else R/'build-manual/lib/arm64-v8a'
+D=a.work_dir.resolve() if a.work_dir else default
+if a.source_root:
+ if not a.work_dir:p.error('--source-root requires a fresh --work-dir')
+ SOURCE=a.source_root.resolve(strict=True);ROOT=D/'root'
+ if D.is_relative_to(SOURCE) or not (SOURCE/'system/etc/keal_vm-boot-libraries.list').is_file():p.error('expected a separate Keal-VM developer guest image')
+ D.mkdir(mode=0o700,parents=True,exist_ok=False)
+else:
+ ROOT=default/'root';SOURCE=R/'diagnostics/boot-root'
+ D.mkdir(parents=True,exist_ok=True);ROOT.parent.mkdir(parents=True,exist_ok=True)
 fixture_lock=(ROOT.parent/'probe.lock').open('a')
 try:fcntl.flock(fixture_lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
 except BlockingIOError:raise SystemExit('Isolated installd fixture already owned; refusing concurrent mutation')
 # Copy immutable image components and exclude existing mutable data.
 if not ROOT.exists():
- shutil.copytree(SOURCE,ROOT,copy_function=shutil.copy2,ignore=lambda p,names:['data'] if Path(p)==SOURCE else [],symlinks=True)
+ skip={'data','ipc'} if a.source_root else {'data'}
+ shutil.copytree(SOURCE,ROOT,copy_function=shutil.copy2,ignore=lambda p,names:skip if Path(p)==SOURCE else (),symlinks=True)
  (ROOT/'data').mkdir()
 for relative in ['data/app','data/misc/user/0','data/misc/installd','data/system','data/user/0','data/user_de/0','mnt/asec','mnt/expand','storage']:(ROOT/relative).mkdir(parents=True,exist_ok=True)
 ORIGINAL=R/'redroid15/fullroot/system/bin/installd';BINARY=D/'liboriginalinstalld.so';shutil.copyfile(ORIGINAL,BINARY);BINARY.chmod(0o700)
@@ -23,7 +34,7 @@ config.write_text('\n'.join(lines)+'\n')
 env={'PATH':'/system/bin','TZ':'UTC','LANG':'en_US.UTF-8','LD_CONFIG_FILE':str(config),'LD_LIBRARY_PATH':':'.join(libs),'LD_PRELOAD':str(N/'libguestdiag.so')+':'+str(N/'libguestboot.so'),'KEAL_VM_GUEST_ROOT':str(ROOT),'KEAL_VM_GUEST_ROOT_REAL':str(ROOT),'KEAL_VM_NATIVE_DIR':str(N),'KEAL_VM_NATIVE_DIR_REAL':str(N),'KEAL_VM_BOOT_LOG_DIR':str(D),'KEAL_VM_BINDER_SOCKET':'keal_vm.installd50.'+secrets.token_hex(8),'KEAL_VM_BINDER_TOKEN':secrets.token_hex(16),'KEAL_VM_PROPERTY_FILE':str(D/('private-properties-'+str(time.time_ns())+'.area'))}
 for key,tail in {'ANDROID_ROOT':'system','ANDROID_ART_ROOT':'apex/com.android.art','ANDROID_RUNTIME_ROOT':'apex/com.android.runtime','ANDROID_I18N_ROOT':'apex/com.android.i18n','ANDROID_TZDATA_ROOT':'apex/com.android.tzdata','ANDROID_DATA':'data','ASEC_MOUNTPOINT':'mnt/asec','ANDROID_EXPAND':'mnt/expand','ANDROID_STORAGE':'storage'}.items():env[key]=str(ROOT/tail)
 if a.single_uid:env['KEAL_VM_BOOT_ROLE']='installd'
-children=[];result={'scope':'isolated Termux original-daemon development probe, NOT App UID acceptance','actual_uid':os.getuid(),'original_ELF_sha256':hashlib.sha256(ORIGINAL.read_bytes()).hexdigest(),'full_Android_boot_verified':False,'logical_chown_profile':a.single_uid,'kernel_UID_override':False,'multi_UID_isolation':False}
+children=[];result={'scope':'isolated Termux original-daemon development probe, NOT App UID acceptance','actual_uid':os.getuid(),'source_root':str(SOURCE),'test_root':str(ROOT),'original_ELF_sha256':hashlib.sha256(ORIGINAL.read_bytes()).hexdigest(),'full_Android_boot_verified':False,'logical_chown_profile':a.single_uid,'kernel_UID_override':False,'multi_UID_isolation':False}
 try:
  if a.apk:
   with zipfile.ZipFile(a.apk) as packaged:
@@ -72,9 +83,11 @@ try:
   result['rpc_probe_exit']=probe.wait(timeout=45);result['rpc_stdout']=(D/'rpc.stdout').read_text(errors='replace')
   result['rpc_operations_verified']=False;result['in_guest_APK_install_run_verified']=False
   result['rpc_original_UID_denial_observed']='UID '+str(os.getuid())+' is not expected UID 1000' in result['rpc_stdout']
-  result['rpc_create_app_data_directories_exist']=all((ROOT/x/'keal.vm.installdprobe').is_dir() for x in ['data/user/0','data/user_de/0'])
+  paths=[ROOT/x/'keal.vm.installdprobe' for x in ['data/user/0','data/user_de/0']]
+  result['rpc_create_app_data_directories_exist']=all(x.is_dir() for x in paths)
+  result['rpc_any_app_data_entry']=any(os.path.lexists(x) for x in paths)
   if a.require_original_rpc_denial:
-   assert result['rpc_probe_exit']==0 and result['rpc_original_UID_denial_observed'] and not result['rpc_create_app_data_directories_exist'],'original denial/absence regression changed; inspect real result'
+   assert result['rpc_probe_exit']==0 and result['rpc_original_UID_denial_observed'] and not result['rpc_any_app_data_entry'],'original denial/absence regression changed; inspect real result'
    assert result['rpc_stdout'].count('UID '+str(os.getuid())+' is not expected UID 1000')==4,'four original RPC denial paths required'
    result['expected_original_rpc_denial_regression_verified']=True
  try:daemon.wait(timeout=10)

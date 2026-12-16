@@ -16,11 +16,25 @@ class LogStore @Throws(IOException::class) constructor(root: File) {
     }
     @Throws(IOException::class) fun metadata(run: File): Properties { check(run); return Properties().apply { FileInputStream(File(run,"run.properties")).use { load(it) } } }
     @Throws(IOException::class) fun state(run: File,state: String,now: Long) { val p=metadata(run); p.setProperty("state",state); p.setProperty("updated.epoch.ms",now.toString()); save(run,p) }
-    private fun save(run: File,p: Properties) {
-        check(run); val temp=File(run,"run.properties.tmp")
-        FileOutputStream(temp).use { p.store(it,"Keal-VM current run only") }
-        try { Files.move(temp.toPath(),File(run,"run.properties").toPath(),ATOMIC_MOVE,REPLACE_EXISTING) }
-        catch(_: AtomicMoveNotSupportedException) { Files.move(temp.toPath(),File(run,"run.properties").toPath(),REPLACE_EXISTING) }
+    @Throws(IOException::class) fun writeReport(run: File,text: String) {
+        if(text.isBlank()) throw IOException("拒绝保存空启动报告")
+        saveFile(run,"boot_report.txt") { it.write(text.toByteArray(Charsets.UTF_8)) }
+    }
+    private fun save(run: File,p: Properties) = saveFile(run,"run.properties") { p.store(it,"Keal-Vm current run only") }
+    private fun saveFile(run: File,name: String,write: (FileOutputStream)->Unit) {
+        check(run); val target=File(run,name)
+        if(Files.isSymbolicLink(target.toPath())) throw IOException("拒绝覆盖符号链接日志：$name")
+        // FileOutputStream avoids an interruptible FileChannel. Only publish
+        // after all bytes are written; a failed write leaves the old report.
+        val thread=Thread.currentThread(); val wasInterrupted=Thread.interrupted()
+        try {
+            val temp=File.createTempFile("$name-",".tmp",run)
+            try {
+                FileOutputStream(temp).use { write(it); it.fd.sync() }
+                try { Files.move(temp.toPath(),target.toPath(),ATOMIC_MOVE,REPLACE_EXISTING) }
+                catch(_: AtomicMoveNotSupportedException) { Files.move(temp.toPath(),target.toPath(),REPLACE_EXISTING) }
+            } finally { temp.delete() }
+        } finally { if(wasInterrupted) thread.interrupt() }
     }
     @Throws(IOException::class) fun append(run: File,message: String) {
         check(run); val log=File(run,DiagnosticBundle.SESSION_FILE); if(Files.isSymbolicLink(log.toPath())) throw IOException("日志文件不能是符号链接")

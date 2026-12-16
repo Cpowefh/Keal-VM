@@ -72,7 +72,7 @@
                     Field resolverField=engine.getDeclaredField("mComponentResolver");resolverField.setAccessible(true);final Object resolver=resolverField.get(live);
                     Class<?> state=Class.forName("com.android.server.pm.pkg.PackageStateInternal");Method getPkg=state.getMethod("getPkg");Method packageName=Class.forName("com.android.server.pm.pkg.PackageState").getMethod("getPackageName");Method appId=Class.forName("com.android.server.pm.pkg.PackageState").getMethod("getAppId");
                     Object adapter=Proxy.newProxyInstance(filterType.getClassLoader(),new Class<?>[]{filterType},(proxy,method,args)->{
-                        if(method.getName().equals("toString"))return "Keal-VMConstructorRoleVisibility";
+                        if(method.getName().equals("toString"))return "KealVMConstructorRoleVisibility";
                         if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
                         if(method.getName().equals("equals"))return proxy==args[0];
                         try {
@@ -93,7 +93,7 @@
                                         android.content.Intent intent=new android.content.Intent("android.intent.action.MANAGE_PERMISSIONS").addCategory("android.intent.category.DEFAULT");List<?> matches=(List<?>)originalQuery.invoke(resolver,actualComputer,intent,null,0x1c0000L,0);boolean resolved=false;
                                         if(matches!=null)for(Object item:matches){android.content.pm.ResolveInfo ri=(android.content.pm.ResolveInfo)item;if(ri.activityInfo!=null&&name.equals(ri.activityInfo.packageName)&&ri.activityInfo.applicationInfo.uid==id){resolved=true;break;}}
                                         if(!resolved)return method.invoke(actualFilter,args);
-                                        System.err.println("VERSE_INTERNAL_ROLE_VISIBILITY role=permission-controller-getter candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_PMS_selected_role=yes installed_user0=yes original_raw_resolver_matches=yes original_package_object_identity=yes source_sha256="+hash(source)+" scope=RoleService_constructor_getter_only package_inventory_unchanged=yes permission_grant=no UID_override=no");System.err.flush();return false;
+                                        System.err.println("KealVM_INTERNAL_ROLE_VISIBILITY role=permission-controller-getter candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_PMS_selected_role=yes installed_user0=yes original_raw_resolver_matches=yes original_package_object_identity=yes source_sha256="+hash(source)+" scope=RoleService_constructor_getter_only package_inventory_unchanged=yes permission_grant=no UID_override=no");System.err.flush();return false;
                                     }
                                     if(role.equals("permission-controller-service-postpublish")){
                                         Field actualRole=actualPm.getClass().getDeclaredField("mRequiredPermissionControllerPackage");actualRole.setAccessible(true);
@@ -107,7 +107,7 @@
                                         List<?> matches=(List<?>)queryServices.invoke(resolver,actualComputer,intent,null,0x1c0000L,0);boolean resolved=false;
                                         if(matches!=null)for(Object item:matches){android.content.pm.ResolveInfo ri=(android.content.pm.ResolveInfo)item;if(ri.serviceInfo!=null&&name.equals(ri.serviceInfo.packageName)&&ri.serviceInfo.applicationInfo.uid==id){resolved=true;break;}}
                                         if(!resolved)return method.invoke(actualFilter,args);
-                                        permissionControllerRead.set(true);System.err.println("VERSE_INTERNAL_ROLE_VISIBILITY role=permission-controller-service candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_PMS_selected_role=yes installed_user0=yes original_raw_resolver_service_matches=yes original_package_object_identity=yes original_service_interface=android.app.role.RoleControllerService source_sha256="+hash(source)+" scope=RoleService_constructor_resolve_only package_inventory_unchanged=yes permission_grant=no UID_override=no");System.err.flush();return false;
+                                        permissionControllerRead.set(true);System.err.println("KealVM_INTERNAL_ROLE_VISIBILITY role=permission-controller-service candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_PMS_selected_role=yes installed_user0=yes original_raw_resolver_service_matches=yes original_package_object_identity=yes original_service_interface=android.app.role.RoleControllerService source_sha256="+hash(source)+" scope=RoleService_constructor_resolve_only package_inventory_unchanged=yes permission_grant=no UID_override=no");System.err.flush();return false;
                                     }
                                     if(role.equals("permission-controller-metadata")){
                                         Field actualRole=actualPm.getClass().getDeclaredField("mRequiredPermissionControllerPackage");actualRole.setAccessible(true);
@@ -115,7 +115,7 @@
                                         Field packages=actualPm.getClass().getDeclaredField("mPackages");packages.setAccessible(true);if(((Map<?,?>)packages.get(actualPm)).get(name)!=pkg)throw new IOException("Original permission-controller package object mismatch");
                                         File source=new File((String)Class.forName("com.android.server.pm.pkg.AndroidPackage").getMethod("getBaseApkPath").invoke(pkg)).getCanonicalFile();
                                         if(!source.getPath().startsWith(root.getCanonicalPath()+File.separator)||!source.isFile())throw new IOException("Original permission-controller metadata APK outside guest root");
-                                        System.err.println("VERSE_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_PMS_selected_role=yes original_live_package_object_identity=yes original_source_sha256="+hash(source)+" scope=constructor_selected_permission_controller_metadata_only permission_grant=no UID_override=no");System.err.flush();return false;
+                                        System.err.println("KealVM_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_PMS_selected_role=yes original_live_package_object_identity=yes original_source_sha256="+hash(source)+" scope=constructor_selected_permission_controller_metadata_only permission_grant=no UID_override=no");System.err.flush();return false;
                                     }
                                     if(role.equals("services-extension")){
                                         Field contextField=actualPm.getClass().getDeclaredField("mContext");contextField.setAccessible(true);android.content.Context context=(android.content.Context)contextField.get(actualPm);
@@ -124,7 +124,7 @@
                                         if(name.equals(configured)&&((Map<?,?>)packages.get(actualPm)).get(name)==pkg){
                                             File source=new File((String)Class.forName("com.android.server.pm.pkg.AndroidPackage").getMethod("getBaseApkPath").invoke(pkg)).getCanonicalFile();
                                             if(!source.getPath().startsWith(root.getCanonicalPath()+File.separator)||!source.isFile())throw new IOException("Original configured role source outside guest root");
-                                            System.err.println("VERSE_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_framework_resource="+resource+" original_live_package_object_identity=yes original_source_sha256="+hash(source)+" scope=original_PMS_constructor_local_live_client public_filter_unchanged=yes package_inventory_unchanged=yes permission_grant=no UID_override=no system_package_check=original_PMS");System.err.flush();return false;
+                                            System.err.println("KealVM_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_framework_resource="+resource+" original_live_package_object_identity=yes original_source_sha256="+hash(source)+" scope=original_PMS_constructor_local_live_client public_filter_unchanged=yes package_inventory_unchanged=yes permission_grant=no UID_override=no system_package_check=original_PMS");System.err.flush();return false;
                                         }
                                         return method.invoke(actualFilter,args);
                                     }
@@ -145,7 +145,7 @@
                                         if(component!=null&&name.equals(component.packageName)&&component.applicationInfo.uid==id){
                                             File source=new File(component.applicationInfo.sourceDir).getCanonicalFile();
                                             if(!source.getPath().startsWith(root.getCanonicalPath()+File.separator)||!source.isFile()||Files.isSymbolicLink(source.toPath()))throw new IOException("Original role source outside actual guest root");
-                                            System.err.println("VERSE_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_raw_resolver_matches="+matches.size()+" original_source_sha256="+hash(source)+" scope=original_PMS_constructor_local_live_client public_filter_unchanged=yes package_inventory_unchanged=yes permission_grant=no UID_override=no privileged_candidate_check=original_PMS");System.err.flush();return false;
+                                            System.err.println("KealVM_INTERNAL_ROLE_VISIBILITY role="+role+" candidate="+name+" actual_uid="+uid+" actual_pid="+pid+" original_raw_resolver_matches="+matches.size()+" original_source_sha256="+hash(source)+" scope=original_PMS_constructor_local_live_client public_filter_unchanged=yes package_inventory_unchanged=yes permission_grant=no UID_override=no privileged_candidate_check=original_PMS");System.err.flush();return false;
                                         }
                                     }
                                 }
@@ -156,13 +156,13 @@
                     if(liveField.get(actualPm)!=live||target.get(live)!=original)throw new IOException("Live visibility client changed during installation");
                     Field global=pm.getClass().getDeclaredField("mAppsFilter");global.setAccessible(true);if(global.get(pm)!=original)throw new IOException("Original live/global filter identity mismatch");
                     target.set(live,adapter);adapted.add(new Object[]{live,adapter,original});last=live;
-                    System.err.println("VERSE_INTERNAL_ROLE_CLIENT_INSTALLED original_global_filter_unchanged=yes actual_uid="+uid+" no_package_added=yes no_permission_granted=yes temporary_constructor_scope=yes");System.err.flush();
+                    System.err.println("KealVM_INTERNAL_ROLE_CLIENT_INSTALLED original_global_filter_unchanged=yes actual_uid="+uid+" no_package_added=yes no_permission_granted=yes temporary_constructor_scope=yes");System.err.flush();
                 }
-                System.err.println("VERSE_INTERNAL_ROLE_CLIENT_WINDOW_EXPIRED no_ready_claim=yes");
-            }catch(Throwable error){System.err.println("VERSE_INTERNAL_ROLE_CLIENT_FAILED no_ready_claim=yes");error.printStackTrace(System.err);System.err.flush();}
+                System.err.println("KealVM_INTERNAL_ROLE_CLIENT_WINDOW_EXPIRED no_ready_claim=yes");
+            }catch(Throwable error){System.err.println("KealVM_INTERNAL_ROLE_CLIENT_FAILED no_ready_claim=yes");error.printStackTrace(System.err);System.err.flush();}
             finally {
-                if(restoreField!=null)for(Object[] entry:adapted)try{if(restoreField.get(entry[0])==entry[1])restoreField.set(entry[0],entry[2]);}catch(Throwable error){System.err.println("VERSE_INTERNAL_ROLE_CLIENT_RESTORE_FAILED");error.printStackTrace(System.err);}
-                if(!adapted.isEmpty()){System.err.println("VERSE_INTERNAL_ROLE_CLIENT_RESTORED count="+adapted.size()+" original_global_filter_unchanged=yes");System.err.flush();}
+                if(restoreField!=null)for(Object[] entry:adapted)try{if(restoreField.get(entry[0])==entry[1])restoreField.set(entry[0],entry[2]);}catch(Throwable error){System.err.println("KealVM_INTERNAL_ROLE_CLIENT_RESTORE_FAILED");error.printStackTrace(System.err);}
+                if(!adapted.isEmpty()){System.err.println("KealVM_INTERNAL_ROLE_CLIENT_RESTORED count="+adapted.size()+" original_global_filter_unchanged=yes");System.err.flush();}
             }
         },"keal_vm-internal-role-client");installer.setDaemon(true);installer.start();
     }

@@ -4,14 +4,18 @@ Uses the verified full APK as input; DEX/resources/native bytes are preserved.
 Never installs, launches, uploads, modifies the input or copies signing keys.
 """
 from pathlib import Path
-import argparse,datetime,hashlib,json,os,re,shutil,subprocess,zipfile
+import argparse,datetime,sys,hashlib,json,os,re,shutil,subprocess,zipfile
 
 def digest(path):
  with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def main():
  h=Path.home();p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('--project',type=Path,default=h/'Keal-VM');p.add_argument('--input',type=Path);p.add_argument('--output',type=Path,default=h/'KF/Keal-VM-v53-dev-no-assets.apk');a=p.parse_args()
- root=a.project.resolve();src=(a.input or root/'build-manual/Keal-VM-signed.apk').resolve();out=a.output.resolve()
+ p.add_argument('--project',type=Path,default=h/'Keal-VM');p.add_argument('--input',type=Path);p.add_argument('--output',type=Path,default=None);a=p.parse_args()
+ root=a.project.resolve();src=(a.input or root/'build-manual/Keal-VM-signed.apk').resolve()
+ sys.path.insert(0,str(root/'scripts'))
+ from miuix_build import host_identity
+ _,app_id,version,code=host_identity((root/'host-app/build.gradle').read_text())
+ out=(a.output or h/'KF'/f'Keal-Vm-{version}-dev-no-assets.apk').resolve()
  if out.exists():raise SystemExit('Output exists; preserve it or choose another name.')
  out.parent.mkdir(parents=True,exist_ok=True);w=out.parent/'.build'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S');w.mkdir(parents=True,exist_ok=False)
  sdk=Path(os.environ.get('ANDROID_SDK_ROOT',str(root/'.toolchain/android-sdk')));bt=sdk/'build-tools/35.0.0';key=root/'.keys/debug.keystore'
@@ -50,7 +54,7 @@ def main():
   assert 'Verified using v3 scheme (APK Signature Scheme v3): true' in signature
   run('output-alignment',[bt/'zipalign','-c','-P','16','4',signed])
   badge=run('badging',['aapt2','dump','badging',signed])
-  for text in ["package: name='keal.vm'","application-label:'Keal-VM'","launchable-activity: name='keal.vm.MainActivity'","native-code: 'arm64-v8a'"]:assert text in badge,text
+  for text in [f"package: name='{app_id}'",f"versionName='{version}'",f"versionCode='{code}'","application-label:'Keal-Vm'","launchable-activity: name='keal.vm.MainActivity'","native-code: 'arm64-v8a'"]:assert text in badge,text
   with zipfile.ZipFile(signed) as z:
    assert z.testzip() is None;names=z.namelist();assert len(names)==len(set(names))
    # apksigner may add fresh JAR signature metadata; all application content
@@ -62,13 +66,13 @@ def main():
    for name,sha in expected.items():
     with z.open(name) as f:assert hashlib.file_digest(f,'sha256').hexdigest()==sha,name+' changed'
    assert 'classes.dex' in names and 'AndroidManifest.xml' in names and 'resources.arsc' in names
-   assert len(native)==17,'Wrong native module set'
+   assert 'lib/arm64-v8a/libandroidx.graphics.path.so' in native and len(native)==17,'Wrong native module set'
   assert digest(src)==input_hash,'Input changed during packaging'
   # Exclusive destination; cannot overwrite another build.
   with signed.open('rb') as f,out.open('xb') as g:shutil.copyfileobj(f,g,1048576)
   sha=digest(out);assert sha==digest(signed)
   with Path(str(out)+'.sha256').open('x') as f:f.write(sha+'  '+out.name+'\n')
-  result.update(success=True,sha256=sha,bytes=out.stat().st_size,input_unchanged=True,assets_entries=0,removed_asset_entries=len(removed),removed_assets=removed,retained_entries=len(expected),native_modules=len(native),all_retained_content_sha256_matched=True,certificate_sha256=actual[1],signature_v3=True,zipalign_16KiB=True,applicationId='keal.vm',application_label='Keal-VM',input_payload_not_modified=True)
+  result.update(success=True,sha256=sha,bytes=out.stat().st_size,input_unchanged=True,assets_entries=0,removed_asset_entries=len(removed),removed_assets=removed,retained_entries=len(expected),native_modules=len(native),all_retained_content_sha256_matched=True,certificate_sha256=actual[1],signature_v3=True,zipalign_16KiB=True,applicationId=app_id,application_label='Keal-Vm',input_payload_not_modified=True)
   for f in [unaligned,aligned,signed,signed.with_suffix('.apk.idsig')]:f.unlink(missing_ok=True)
   with (out.parent/'verification.json').open('x') as f:f.write(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
   print(json.dumps(result,ensure_ascii=False,indent=2))

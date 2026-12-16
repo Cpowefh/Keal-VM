@@ -19,6 +19,10 @@
  * capability or an original-adapter-derived default (its default is invalid).
  * COLORIMETRIC maps to actual legacy setColorMode; extra intents fail. No
  * HDR, wide-gamut or tone-mapping hardware ability is invented.
+ * The CPU stream profile uses a private, same-process original HWC output
+ * consumer. Only a real validated stage is returned for presentOrValidate;
+ * neither timed present nor adaptive refresh is implemented. The authenticated
+ * host copy uses the actual frame FD matched against the current client target.
  * Full command handling and stable metadata remain missing. Private software
  * service mode is experimental, never a stable-conformance or desktop claim.
  * Unsupported schema/methods explicitly fail; decoded command failures use

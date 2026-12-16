@@ -439,7 +439,7 @@ static int read_event(struct thread_state *t,struct binder_write_read *b){
    * delivery onward BC_FREE_BUFFER must release memory only. */
   m->fd_owned=0;
   memcpy(payload,&data,n);
- }else if(m->event==BR_INCREFS||m->event==BR_ACQUIRE||m->event==BR_RELEASE||m->event==BR_DECREFS){struct binder_ptr_cookie pair={m->ptr,m->cookie};n=sizeof(pair);memcpy(payload,&pair,n);if(guest_boot_environment("KEAL_VM_BINDER_TRACE")||m->event==BR_INCREFS||m->event==BR_ACQUIRE){fprintf(stderr,"PRIVATE_BINDER_NODE_EVENT event=0x%x ptr_nonzero=%u cookie_nonzero=%u pid=%u\\n",m->event,(unsigned)(pair.ptr!=0),(unsigned)(pair.cookie!=0),(unsigned)getpid());fflush(stderr);}}
+ }else if(m->event==BR_INCREFS||m->event==BR_ACQUIRE||m->event==BR_RELEASE||m->event==BR_DECREFS){struct binder_ptr_cookie pair={m->ptr,m->cookie};n=sizeof(pair);memcpy(payload,&pair,n);if(guest_boot_environment("KEAL_VM_BINDER_TRACE")||m->event==BR_INCREFS||m->event==BR_ACQUIRE){fprintf(stderr,"PRIVATE_BINDER_NODE_EVENT event=0x%x ptr_nonzero=%u cookie_nonzero=%u pid=%u desktop_verified=no\n",m->event,(unsigned)(pair.ptr!=0),(unsigned)(pair.cookie!=0),(unsigned)getpid());fflush(stderr);}}
  else if(m->event==BR_DEAD_BINDER||m->event==BR_CLEAR_DEATH_NOTIFICATION_DONE){n=sizeof(binder_uintptr_t);memcpy(payload,&m->cookie,n);}
  else if(m->event!=BR_TRANSACTION_COMPLETE&&m->event!=BR_FAILED_REPLY&&m->event!=BR_DEAD_REPLY&&m->event!=BR_SPAWN_LOOPER&&m->event!=BR_NOOP){uint32_t cmd=m->event;pb_close_owned(m);free(m);return unsupported("read_event",cmd);}
  if(b->read_size<4+n)goto too_small;
