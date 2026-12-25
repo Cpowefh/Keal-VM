@@ -1,0 +1,26 @@
+# Observed Android 35 IllegalStateException tail, boot118, not a synthetic boot.
+# Source: diagnostics/fix-20261216/boot118/boot_stderr.log:18092-18118.
+# Expand InvocationTargetException's "... 8 more" and the resource failure's
+# "... 11 more". startService(Class) appears ONCE; EthernetTracker ctor TWICE.
+# The Java test prepends PM overload frames verified in framework bytecode;
+# those PM frames had returned by the point this exception was thrown.
+android.net.connectivity.com.android.net.module.util.DeviceConfigUtils#getConnectivityResourcesPackageName
+android.net.connectivity.com.android.server.connectivity.ConnectivityResources#getResourcesContext
+android.net.connectivity.com.android.server.connectivity.ConnectivityResources#get
+android.net.connectivity.com.android.server.ethernet.EthernetTracker$Dependencies#getInterfaceRegexFromResource
+android.net.connectivity.com.android.server.ethernet.EthernetTracker#<init>
+android.net.connectivity.com.android.server.ethernet.EthernetTracker#<init>
+android.net.connectivity.com.android.server.ethernet.EthernetService#create
+com.android.server.ConnectivityServiceInitializer#createEthernetService
+com.android.server.ConnectivityServiceInitializer#<init>
+java.lang.reflect.Constructor#newInstance0
+java.lang.reflect.Constructor#newInstance
+com.android.server.SystemServiceManager#startService
+com.android.server.SystemServiceManager#startServiceFromJar
+com.android.server.SystemServer#startOtherServices
+com.android.server.SystemServer#run
+com.android.server.SystemServer#main
+java.lang.reflect.Method#invoke
+keal.vm.guest.KealBootstrap#main
+com.android.internal.os.RuntimeInit#nativeFinishInit
+com.android.internal.os.RuntimeInit#main

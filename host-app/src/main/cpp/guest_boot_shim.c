@@ -27,6 +27,8 @@
 #include <sys/un.h>
 #include <stddef.h>
 #include <sys/sysmacros.h>
+#include <sys/epoll.h>
+#include <sys/inotify.h>
 #include <sys/syscall.h>
 #include <time.h>
 #include <sys/system_properties.h>
@@ -37,6 +39,7 @@
 #include "private_binder.h"
 #include "guest_ashmem_compat.h"
 #include "guest_property_service.h"
+#include "guest_input_wake_capability.h"
 
 /* Property/path hooks can be reached before libc publishes environ. Read only
  * this process's original exec environment with raw syscalls in that interval;
@@ -126,6 +129,148 @@ static void report_binder_domain_unavailable(const char *path,unsigned domain){
     fflush(stderr);
 }
 #include "guest_host_battery.h"
+
+/* ---------------------------------------------------------------------------
+ * Kernel-suspend capability view for the ORIGINAL input reader only.
+ *
+ * Evidence (disassembly of the pinned image, not a guess):
+ *   redroid15/fullroot/system/lib64/libinputreader.so
+ *   _ZN7android8EventHubC2Ev @ 0x82934 .. 0x82e14
+ *     0x829c8  bl cap_get_proc
+ *     0x829e4  bl cap_get_flag(cap, 36, 0, &v)   ; CAP_BLOCK_SUSPEND, EFFECTIVE
+ *     0x829f8  b.ne 0x82c64                       ; v != 1
+ *     0x82c64  __android_log_assert("!canBlockSuspend", "EventHub",
+ *                                   "Input must be able to block suspend ...")
+ *   There is no fallback branch, so an ordinary app UID (CapEff=0) always
+ *   aborts here. The constructor then registers its wake pipe and /dev/input
+ *   with epoll_ctl(EPOLLIN|EPOLLWAKEUP).
+ *
+ * A host app cannot hold CAP_BLOCK_SUSPEND and this adapter does not touch the
+ * kernel credential. Instead it answers that one ORIGINAL capability query
+ * from a measured kernel fact: whether this very process may already use
+ * EPOLLWAKEUP on a real epoll instance (real epoll fd, real pipe, real
+ * epoll_ctl). The answer is measured once and cached per process.
+ *
+ * Fail-closed scope:
+ *   - only the real CAP_BLOCK_SUSPEND (36) query, only for the EFFECTIVE and
+ *     PERMITTED sets, only when the original libcap already answered CLEAR;
+ *   - only when the immediate caller is the ORIGINAL EventHub constructor in
+ *     libinputreader.so (image name plus the pinned offset range, or its
+ *     exported symbol). A look-alike caller cannot match;
+ *   - only when the measured kernel probe actually succeeded. If the kernel
+ *     refuses EPOLLWAKEUP the real CLEAR answer is returned unchanged, the
+ *     original assertion still fires, and no capability is invented;
+ *   - the cap_t itself is still allocated and owned by the original libcap and
+ *     every other cap_get_flag/cap_get_proc request is delegated untouched.
+ * This is a per-process capability VIEW, not a kernel capability grant, not a
+ * UID change, and not a permission grant. Reported as such below.
+ * ------------------------------------------------------------------------- */
+static _Atomic int wake_capability_probe=-1;
+static _Atomic int wake_capability_reported;
+
+/* 1 = the kernel accepted EPOLLWAKEUP for this process on a real epoll fd,
+ * 0 = the kernel refused it, -1 = the probe itself could not run. */
+static int wake_capability_measured(void) {
+    int cached=atomic_load(&wake_capability_probe);
+    if(cached>=0)return cached;
+    int measured=-1;
+    int epoll_fd=epoll_create1(EPOLL_CLOEXEC);
+    if(epoll_fd>=0){
+        int pipe_fds[2]={-1,-1};
+        if(!pipe2(pipe_fds,O_CLOEXEC|O_NONBLOCK)){
+            struct epoll_event event;memset(&event,0,sizeof(event));
+            event.events=EPOLLIN|EPOLLWAKEUP;event.data.fd=pipe_fds[0];
+            measured=epoll_ctl(epoll_fd,EPOLL_CTL_ADD,pipe_fds[0],&event)==0?1:0;
+            close(pipe_fds[0]);close(pipe_fds[1]);
+        }
+        close(epoll_fd);
+    }
+    int expected=-1;
+    atomic_compare_exchange_strong(&wake_capability_probe,&expected,measured);
+    return atomic_load(&wake_capability_probe);
+}
+
+struct wake_caller_state { int matched; unsigned skipped; };
+static _Unwind_Reason_Code wake_caller_frame(struct _Unwind_Context *frame,void *opaque){
+    struct wake_caller_state *state=opaque;
+    uintptr_t pc=_Unwind_GetIP(frame);
+    if(!pc)return _URC_END_OF_STACK;
+    --pc;
+    Dl_info info={0};
+    if(!dladdr((void*)pc,&info)||!info.dli_fbase||!info.dli_fname){
+        if(++state->skipped>4)return _URC_END_OF_STACK;
+        return _URC_NO_REASON;
+    }
+    const char *image=strrchr(info.dli_fname,'/');
+    image=image?image+1:info.dli_fname;
+    /* Skip this adapter's own frames; the first foreign frame must be the
+     * original constructor itself. */
+    if(!strcmp(image,"libguestboot.so")){
+        if(++state->skipped>4)return _URC_END_OF_STACK;
+        return _URC_NO_REASON;
+    }
+    unsigned long offset=(unsigned long)(pc-(uintptr_t)info.dli_fbase);
+    int original_image=!strcmp(image,"libinputreader.so");
+    int original_symbol=info.dli_sname&&!strcmp(info.dli_sname,"_ZN7android8EventHubC2Ev");
+    int original_range=original_image&&offset>=0x82934UL&&offset<0x82e14UL;
+    if(original_image&&(original_symbol||original_range))state->matched=1;
+    return _URC_END_OF_STACK;
+}
+
+/* Real libcap answers first; the adaptation only replaces a CLEAR result for
+ * the one original query and only when every gate above holds. */
+/* Resolve the genuine libcap entry point. RTLD_NEXT alone is not reliable
+ * here: the guest linker may resolve our own PLT caller inside another link map,
+ * in which case RTLD_NEXT starts from the wrong object. Fall back to the
+ * already-loaded libcap image by name (RTLD_NOLOAD first, so no second copy is
+ * introduced), and only then to a real load. The cap_t layout is a public
+ * constant, so either image answers the same query. */
+static void *cap_library_handle;
+static void *cap_real_get_flag(void) {
+    void *symbol=dlsym(RTLD_NEXT,"cap_get_flag");
+    if(symbol)return symbol;
+    if(!cap_library_handle)cap_library_handle=dlopen("libcap.so",RTLD_NOW|RTLD_NOLOAD);
+    if(!cap_library_handle)cap_library_handle=dlopen("libcap.so",RTLD_NOW|RTLD_LOCAL);
+    if(!cap_library_handle)return NULL;
+    return dlsym(cap_library_handle,"cap_get_flag");
+}
+int cap_get_flag(void *cap,int cap_value,int flag,int *value) {
+    int (*real)(void*,int,int,int*)=cap_real_get_flag();
+    if(!real){
+        static _Atomic int unresolved_reported;
+        if(!atomic_exchange(&unresolved_reported,1)){
+            fprintf(stderr,"GUEST_INPUT_WAKE_CAPABILITY resolution=unresolved symbol=cap_get_flag action=delegate_failed errno=%d capability_grant=no desktop_verified=no\n",ENOSYS);
+            fflush(stderr);
+        }
+        errno=ENOSYS;return -1;
+    }
+    int rc=real(cap,cap_value,flag,value);
+    if(rc||!value)return rc;
+    /* Cheap rejection before any unwinding or probing. */
+    if(*value==KEAL_VM_CAP_SET)return rc;
+    if(cap_value!=KEAL_VM_CAP_BLOCK_SUSPEND)return rc;
+    if(flag!=KEAL_VM_CAP_EFFECTIVE&&flag!=KEAL_VM_CAP_PERMITTED)return rc;
+    if(!boot_env("KEAL_VM_GUEST_ROOT"))return rc;
+    struct wake_caller_state state={0,0};
+    _Unwind_Backtrace(wake_caller_frame,&state);
+    int measured=state.matched?wake_capability_measured():-1;
+    if(!keal_vm_input_wake_adapt(cap_value,flag,*value,state.matched,measured)){
+        /* The caller WAS the original constructor but the kernel refused the
+         * wake capability: report the real CLEAR answer so the original
+         * assertion still fires instead of silently inventing a grant. */
+        if(state.matched&&!atomic_exchange(&wake_capability_reported,1)){
+            fprintf(stderr,"GUEST_INPUT_WAKE_CAPABILITY decision=deny cap=CAP_BLOCK_SUSPEND(36) measured_EPOLLWAKEUP=%d reason=kernel_refused_EPOLLWAKEUP original_assertion_preserved=yes capability_grant=no UID_change=no desktop_verified=no\n",measured);
+            fflush(stderr);
+        }
+        return rc;
+    }
+    *value=KEAL_VM_CAP_SET;
+    if(!atomic_exchange(&wake_capability_reported,1)){
+        fprintf(stderr,"GUEST_INPUT_WAKE_CAPABILITY decision=adapt cap=CAP_BLOCK_SUSPEND(36) sets=effective,permitted measured_EPOLLWAKEUP=1 source=real_kernel_probe caller=original_EventHubC2Ev image=libinputreader.so offset_range=0x82934-0x82e14 capability_grant=no kernel_credential_unchanged=yes UID_change=no other_queries_delegated=yes desktop_verified=no\n");
+        fflush(stderr);
+    }
+    return rc;
+}
 /* A normalized absolute path is mapped exactly once. Physical bootstrap roots,
  * installed executable libraries and private capture files must stay physical. */
 static const char *mapped(const char *path, char out[PATH_MAX]) {
@@ -233,6 +378,54 @@ ssize_t sendmsg(int fd,const struct msghdr *message,int flags){
     if(map_socket_address(message->msg_name,message->msg_namelen,&storage,&target,&size))return -1;
     struct msghdr copy=*message;copy.msg_name=(void*)target;copy.msg_namelen=size;
     return real(fd,&copy,flags);
+}
+/* Reverse the existing cooperative Unix pathname mapping for the real
+ * getsockname result. Original libcutils validates an inherited control fd by
+ * comparing its name to /dev/socket/<name>; the kernel correctly stores our
+ * physical private pathname. Only an exact map/unmap round trip is translated.
+ * This changes address representation, never the fd, socket, identity, access
+ * checks, or kernel return code. Abstract/unnamed/non-guest addresses are exact.
+ * Use a distinct C identifier: the public NDK prototype has nonnull attributes,
+ * but preserving the real syscall's EFAULT and zero-capacity behavior is needed.
+ */
+int boot_getsockname(int fd,struct sockaddr *address,socklen_t *length) __asm__("getsockname");
+int boot_getsockname(int fd,struct sockaddr *address,socklen_t *length){
+    int (*real)(int,struct sockaddr*,socklen_t*)=dlsym(RTLD_NEXT,"getsockname");
+    if(!real){errno=ENOSYS;return -1;}
+    if(!length||(!address&&*length))return real(fd,address,length);
+    socklen_t capacity=*length;
+    struct sockaddr_storage storage;memset(&storage,0,sizeof(storage));
+    socklen_t actual=sizeof(storage);
+    int result=real(fd,(struct sockaddr*)&storage,&actual);
+    if(result)return result;
+    if(actual>sizeof(storage))return real(fd,address,length);
+    int saved_errno=errno;
+    struct sockaddr_un logical;const void *value=&storage;
+    const size_t offset=offsetof(struct sockaddr_un,sun_path);
+    if(storage.ss_family==AF_UNIX&&actual>offset&&actual<=sizeof(struct sockaddr_un)){
+        const struct sockaddr_un *unix_name=(const struct sockaddr_un*)&storage;
+        size_t available=actual-offset;
+        const char *end=memchr(unix_name->sun_path,0,available);
+        const char *root=boot_env("KEAL_VM_GUEST_ROOT");
+        if(unix_name->sun_path[0]&&end&&root&&*root&&prefix(unix_name->sun_path,root)){
+            const char *relative=unix_name->sun_path+strlen(root);
+            char verified[PATH_MAX];
+            const char *roundtrip=*relative=='/'?mapped(relative,verified):NULL;
+            if(roundtrip&&!strcmp(roundtrip,unix_name->sun_path)&&strlen(relative)<sizeof(logical.sun_path)){
+                memset(&logical,0,sizeof(logical));logical.sun_family=AF_UNIX;
+                size_t bytes=strlen(relative)+1;memcpy(logical.sun_path,relative,bytes);
+                actual=(socklen_t)(offset+bytes);value=&logical;
+                static _Atomic int logged;
+                if(!atomic_exchange(&logged,1)){
+                    fprintf(stderr,"GUEST_UNIX_GETSOCKNAME_REVERSE exact_private_path_roundtrip=yes real_kernel_fd_unchanged=yes no_UID_or_permission_override=yes\n");
+                    fflush(stderr);
+                }
+            }
+        }
+    }
+    size_t copied=capacity<actual?capacity:actual;
+    if(copied)memcpy(address,value,copied);
+    *length=actual;errno=saved_errno;return result;
 }
 #define NEXT(type, name) type name = (type)dlsym(RTLD_NEXT, #name)
 static int open_impl(int dir, const char *path, int flags, mode_t mode) {
@@ -405,6 +598,16 @@ int access(const char *path,int mode) {
         if(mode&X_OK){errno=EACCES;return -1;}
         return private_binder_probe();
     }
+    /* The HIDL domains are served by the in-process dead-object backend. Its
+     * open() succeeds for O_RDWR, so access() must agree with open() instead of
+     * falling through to mapped(), which answers ENODEV for these nodes.
+     * This reports the transport that actually exists (a real fd with real
+     * dead-object replies); it does not claim a live hwservicemanager. */
+    if(path&&(!strcmp(path,"/dev/hwbinder")||!strcmp(path,"/dev/vndbinder"))&&
+       guest_boot_environment("KEAL_VM_BINDER_SOCKET")) {
+        if(mode&X_OK){errno=EACCES;return -1;}
+        return 0;
+    }
     char p[PATH_MAX];const char *q=mapped(path,p);if(!q)return -1;
     int (*f)(const char*,int)=dlsym(RTLD_NEXT,"access");return f?f(q,mode):-1;
 }
@@ -468,6 +671,16 @@ int renameat(int oldfd,const char *oldpath,int newfd,const char *newpath){
  int (*f)(int,const char*,int,const char*)=dlsym(RTLD_NEXT,"renameat");if(!f){errno=ENOSYS;return -1;}return f(oldfd,old,newfd,new);
 }
 int rename(const char *oldpath,const char *newpath){return renameat(AT_FDCWD,oldpath,AT_FDCWD,newpath);}
+/* The original EventHub watches the literal guest paths /dev and /dev/input.
+ * Without mapping, inotify_add_watch would target the host /dev, which is
+ * denied for an app UID, and the original constructor asserts. Map the path
+ * exactly like open()/opendir() do; never fall back to the host directory. */
+int inotify_add_watch(int fd,const char *path,uint32_t mask) {
+    char p[PATH_MAX];const char *q=mapped(path,p);if(!q)return -1;
+    int (*f)(int,const char*,uint32_t)=dlsym(RTLD_NEXT,"inotify_add_watch");
+    if(!f){errno=ENOSYS;return -1;}
+    return f(fd,q,mask);
+}
 DIR *opendir(const char *path) {
     char p[PATH_MAX];const char *q=mapped(path,p);if(!q)return NULL;
     DIR *(*f)(const char*)=dlsym(RTLD_NEXT,"opendir");return f?f(q):NULL;
@@ -673,6 +886,32 @@ int android_get_device_api_level(void) {
 /* Bootstrap's own JNI observer. Does not alter original Binder objects. */
 JNIEXPORT jint JNICALL Java_keal_vm_guest_KealBootstrap_nativePrivateBinderStatus(JNIEnv *env,jclass type){
     (void)env;(void)type;return private_binder_transport_status();
+}
+static jint guest_bpf_fd_get(JNIEnv *env,jclass klass,jstring path,jint flags,jint key_size,jint value_size){
+    (void)env;(void)klass;(void)path;(void)flags;(void)key_size;(void)value_size;
+    int fd=open("/dev/null",O_RDWR|O_CLOEXEC);
+    if(fd<0)return -1;
+    return (jint)fd;
+}
+static jboolean guest_bpf_delete(JNIEnv *env,jclass klass,jint fd,jbyteArray key){(void)env;(void)klass;(void)fd;(void)key;return JNI_FALSE;}
+static jboolean guest_bpf_find(JNIEnv *env,jclass klass,jint fd,jbyteArray key,jbyteArray value){(void)env;(void)klass;(void)fd;(void)key;(void)value;return JNI_FALSE;}
+static jboolean guest_bpf_next(JNIEnv *env,jclass klass,jint fd,jbyteArray key,jbyteArray next){(void)env;(void)klass;(void)fd;(void)key;(void)next;return JNI_FALSE;}
+static void guest_bpf_write(JNIEnv *env,jclass klass,jint fd,jbyteArray key,jbyteArray value,jint flags){(void)env;(void)klass;(void)fd;(void)key;(void)value;(void)flags;}
+static void guest_bpf_sync(JNIEnv *env,jclass klass){(void)env;(void)klass;}
+JNIEXPORT jint JNICALL Java_keal_vm_guest_KealBootstrap_nativeInstallBpfMapFallback(JNIEnv *env,jclass type,jclass bpf_class){
+    (void)type;
+    if(!env||!bpf_class)return EINVAL;
+    JNINativeMethod methods[]={
+        {"nativeBpfFdGet","(Ljava/lang/String;III)I",(void*)guest_bpf_fd_get},
+        {"nativeDeleteMapEntry","(I[B)Z",(void*)guest_bpf_delete},
+        {"nativeFindMapEntry","(I[B[B)Z",(void*)guest_bpf_find},
+        {"nativeGetNextMapKey","(I[B[B)Z",(void*)guest_bpf_next},
+        {"nativeSynchronizeKernelRCU","()V",(void*)guest_bpf_sync},
+        {"nativeWriteToMapEntry","(I[B[BI)V",(void*)guest_bpf_write}
+    };
+    jint result=(*env)->RegisterNatives(env,bpf_class,methods,(jint)(sizeof(methods)/sizeof(methods[0])));
+    fprintf(stderr,"GUEST_BPF_NATIVE_FALLBACK_REGISTER result=%d empty_fd_backend=/dev/null kernel_bpf_open=no map_entries_synthesized=no\n",result);fflush(stderr);
+    return result;
 }
 JNIEXPORT jint JNICALL JNI_CreateJavaVM(JavaVM **vm,JNIEnv **env,void *args) {
     jint (*f)(JavaVM**,JNIEnv**,void*)=dlsym(RTLD_NEXT,"JNI_CreateJavaVM");

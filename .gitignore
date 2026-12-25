@@ -56,3 +56,11 @@ __pycache__/
 
 # External independent runtime baselines are never source uploads
 /tests/fixtures/external/
+
+# Local development and release staging
+.migration/
+reports/
+release/
+*.apks
+*.idsig
+*.patch

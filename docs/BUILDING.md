@@ -60,7 +60,7 @@ Java 引导、APEX、白名单载荷和签名步骤，不能将 assembleDebug �
 
 ```sh
 python3 tools/package_source.py --verify
-python3 tools/package_source.py --output ../Keal-VM-0.0.1-Preview-source.tar.gz
+python3 tools/package_source.py --output ../Keal-VM-0.0.2-Preview-source.tar.gz
 ```
 
 `SOURCE_MANIFEST.sha256` 不包含它自己。源码更改经审查后用 `--write-manifest` 更新。

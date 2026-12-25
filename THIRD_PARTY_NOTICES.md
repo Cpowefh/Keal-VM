@@ -10,11 +10,11 @@
 
 本文件是许可范围说明，不是完整权属审计、法律意见或合规认证。
 
-## 本次公开发布的具体分发物
+## 第三方组件和发布范围
 
 - **Android 15 客体系统载荷**（来自 Redroid 15，arm64，镜像构建
   `BP1A.250505.005.D1`，安全补丁级别 2024-11-05）：以
-  `Keal-VM-Redroid15-arm64-runtime.tar.gz` 原样分发，未修改其文件内容。
+  `Keal-VM-Redroid15-arm64-runtime.tar.gz` 在 0.0.1-Preview 提供。0.0.2-Preview 不重复发布该独立归档，完整 APK 内仍含客体载荷。
   system 与 vendor 分区的完整许可通知保存在
   `licenses/android-system-NOTICE.xml` 与 `licenses/android-vendor-NOTICE.xml`
   （由镜像内 `NOTICE.xml.gz` 解压得到，共 4497 + 1073 条文件记录），
@@ -23,10 +23,9 @@
   AOSP 主要采用 Apache-2.0，部分组件为 GPL/LGPL 等。
   对应源码由 upstream 项目（AOSP、Redroid）按其许可提供。
 - **Miuix 0.4.5**（YuKongA 等，Apache-2.0）：POM 与依赖许可原文在
-  `licenses/Miuix-0.4.5.pom`、`licenses/dependencies/`。仅作为编译依赖使用，
-  其二进制未随仓库分发。
+  `licenses/Miuix-0.4.5.pom`、`licenses/dependencies/`。其编译代码在 APK 内，源码仓库不包含编译依赖包。
 - **Kotlin 2.1.20 / Jetpack Compose 等**：各自原许可，许可文本见
-  `licenses/dependencies/`；构建时由用户自行下载，不随仓库或 Release 分发。
+  `licenses/dependencies/`；源码构建时需自行获取，APK 内含编译后的运行依赖。
 
 APK 内以编译形式包含上述依赖的代码，按各自许可要求随附本通知。
 本仓库与 Release 不含 Android SDK/NDK、签名私钥或用户数据。

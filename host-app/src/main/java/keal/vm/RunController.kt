@@ -154,7 +154,7 @@ class RunController private constructor(private val app: Context) {
         },"keal_vm-export-current-run").start()
     }
     companion object {
-        const val BUILD="20261214-keal-vm-0.0.1-Preview-surface2"
+        const val BUILD="20261214-keal-vm-0.0.2-Preview-surface2"
         private var instance: RunController?=null
         @JvmStatic @Synchronized fun get(context: Context): RunController = instance ?: RunController(context.applicationContext).also { instance=it }
         private fun stack(error: Throwable)=StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()

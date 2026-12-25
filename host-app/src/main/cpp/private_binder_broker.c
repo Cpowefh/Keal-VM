@@ -124,6 +124,10 @@ static void reap_node(uint32_t id){
  if(!id||id>=PB_NODES)return;struct node *n=&nodes[id];if(!n->used||n->holds||n->weak_holds)return;
  if(n->used==1&&(n->pending_weak||n->pending_strong||n->weak_announced||n->strong_announced))return;
  for(unsigned i=0;i<PB_HANDLES;i++)if(deaths[i].used&&deaths[i].node==id)return;
+ /* A published service table entry is an ownership root: never recycle its
+  * node while the name still points at it, or the next registration silently
+  * reuses the slot and a later lookup returns the wrong live object. */
+ for(int i=0;i<PB_SERVICES;i++)if(services[i].used&&services[i].node==id)return;
  for(unsigned p=0;p<PB_CLIENTS;p++)if(processes[p].used)for(unsigned h=1;h<PB_HANDLES;h++)if(processes[p].handles[h]==id){
   /* Counts are the ownership source of truth; do not recycle an alias while
    * an actual peer still owns it, even if a future invariant regresses. */
@@ -311,7 +315,10 @@ static int manager(int c,const struct pb_message *request,struct pb_message *rep
   (void)isolated;struct service *s=find_service(name);
   if(s&&s->owner!=p)return -1;
   if(!s){for(int i=0;i<PB_SERVICES;i++)if(!services[i].used){s=&services[i];memset(s,0,sizeof(*s));s->used=1;snprintf(s->name,sizeof(s->name),"%s",name);break;}}
-  if(!s)return -1;if(s->node)hold_node(s->node,0);s->node=id;s->owner=p;s->priority=priority;hold_node(id,1);
+  if(!s)return -1;
+  if(s->node!=id){hold_node(id,1);if(s->node)hold_node(s->node,0);s->node=id;}
+  else hold_node(id,1);
+  s->owner=p;s->priority=priority;
   fprintf(stderr,"PRIVATE_SERVICE_REGISTER name=%s owner_pid=%d node=%u stability=0x%x\n",name,processes[p].pid,id,nodes[id].stability);fflush(stderr);
   for(int i=0;i<PB_SERVICES;i++)if(subscriptions[i].used&&!strcmp(subscriptions[i].name,name))registration_callback(&subscriptions[i],s);
   return 0;

@@ -21,7 +21,7 @@ def main():
   # are normalized; there are no symlinks, generated binaries or owner IDs.
   with out.open('xb') as raw,gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0,compresslevel=9) as gz,tarfile.open(fileobj=gz,mode='w|',format=tarfile.USTAR_FORMAT) as tar:
    for item,rel in sorted(files()+[(m,MANIFEST)],key=lambda x:x[1]):
-    info=tarfile.TarInfo('Keal-VM-v53-source/'+rel);info.size=item.stat().st_size;info.mode=0o755 if item.read_bytes().startswith(b'#!') else 0o644;info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=''
+    info=tarfile.TarInfo('Keal-VM-0.0.2-Preview-source/'+rel);info.size=item.stat().st_size;info.mode=0o755 if item.read_bytes().startswith(b'#!') else 0o644;info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=''
     with item.open('rb') as f:tar.addfile(info,f)
   sha=hashlib.sha256(out.read_bytes()).hexdigest()
   with Path(str(out)+'.sha256').open('x') as f:f.write(sha+'  '+out.name+'\n')

@@ -45,6 +45,16 @@ public final class AlarmPackageFailureTest {
         check(!KealBootstrap.AlarmPackageFailure.conflict(1010357,10357,1010357,10357,10357,10357,false,true));
         check(!KealBootstrap.AlarmPackageFailure.conflict(10291,-1,10291,1000,1000,1000,false,true));
         check(!KealBootstrap.AlarmPackageFailure.conflict(10291,10291,10291,1000,-1,1000,false,true));
+        // Reflective re-invocation: Method.invoke frames separate the original
+        // AMS frames from PendingIntent, so only the two AMS frames are required.
+        StackTraceElement[] reflective={TRACE[0],TRACE[1],new StackTraceElement("java.lang.reflect.Method","invoke",null,1)};
+        check(KealBootstrap.AlarmPackageFailure.deniedForCaller(error(MESSAGE,reflective),5790,10357));
+        check(!KealBootstrap.AlarmPackageFailure.deniedForCaller(error(MESSAGE,TRACE),5789,10357));
+        check(!KealBootstrap.AlarmPackageFailure.deniedForCaller(error(MESSAGE,TRACE),5790,10291));
+        check(!KealBootstrap.AlarmPackageFailure.deniedForCaller(new IllegalArgumentException(MESSAGE),5790,10357));
+        check(!KealBootstrap.AlarmPackageFailure.deniedForCaller(error(MESSAGE+".x",reflective),5790,10357));
+        check(!KealBootstrap.AlarmPackageFailure.deniedForCaller(null,5790,10357));
+        check(!KealBootstrap.AlarmPackageFailure.deniedForCaller(error(MESSAGE,new StackTraceElement[]{TRACE[1],TRACE[0]}),5790,10357));
         System.out.println("ALARM_FAILURE_OBSERVER_OK cases="+checks+" failure_only=yes desktop_verified=no");
     }
 }

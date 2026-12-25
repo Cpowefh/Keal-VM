@@ -1,90 +1,39 @@
 # Keal-VM
 
-[简体中文](readme.md) · [English](README.en.md)
+[English](README.en.md) · [构建](docs/BUILDING.md) · [测试](docs/TESTING.md)
 
-Keal-VM 是一个独立运行的 Android 应用，以普通 App 权限运行原版 Android 15 系统
-的虚拟机实验项目（不依赖 Termux 或 Root）。Termux 仅用于开发与构建。安卓客户端是 Kotlin + Miuix 界面，
-`guest-bootstrap/` 是基于 Android/Linux 源码构建的客体初始化程序，
-`host-app/src/main/cpp/` 负责客体流、显示、IPC 与安装服务。
+Keal-VM 是一个在普通 Android 应用进程中启动 Android 15 客体框架的实验项目。宿主使用 Kotlin 与 Miuix，原生层负责显示、路径适配和私有 IPC。运行 APK 不需要 Termux 或 Root；Termux 用于开发和打包。
 
-> **当前状态：0.0.1-Preview。** 客体可以启动到有帧输出的阶段，
-> 但完整 Android 桌面与客体应用安装尚未验证通过。
-> **desktop_verified=no**。本项目不会把未验证的结果描述为成功。
+**0.0.2-Preview 是开发预览版。** 已在独立诊断环境观察到客体帧输出，但这不等于桌面可用。当前尚未验证完整启动、Launcher、持久数据重启或客体应用安装。客体与宿主共享应用身份，本项目不是用于运行不可信代码的安全沙箱。
 
-## 功能与验证边界
+## 下载与安装
 
-| 能力 | 状态 | 证据 |
-| --- | --- | --- |
-| 客体显示流（576×960，3:5 等比居中） | 已实现 | 真实客体 EGL 窗口测试 |
-| Surface 提交计数（CPU / GLES 两条路径） | 已修复并验证 | 310（GLES）/ 311 帧，0 次 swap 失败 |
-| 启动 Android 15 客体 | **部分**：被 AlarmManager 身份检查阻断 | `BOOT_ATTEMPT BLOCKED_ALARM_PACKAGE_UID` |
-| 客体桌面、应用安装、真机 App 内验收 | **未验证** | 不作为成功声明 |
+在本仓库的 **Releases → 0.0.2-Preview** 中选择 `Keal-Vm-0.0.2-Preview-full.apk` 和同名 `.sha256` 文件。APK 已包含客体载荷，不必另下运行时。仅支持 `arm64-v8a`，最低 Android 10（API 29）。请为安装及首次解包预留足够空间。
 
-## 版本与包名
-
-| 渠道 | versionName | applicationId |
-| --- | --- | --- |
-| Release | `x.x.x-Release` | `keal.vm` |
-| Beta | `x.x.x-Beta` | `keal.vm.beta` |
-| Preview（当前） | `0.0.1-Preview` | `keal.vm.preview` |
-
-显示名：`Keal-Vm`。
-
-## 发布文件
-
-- `Keal-Vm-0.0.1-Preview-full.apk`（约 669 MiB，SHA-256
-  `3ac4bea0500ecc1db457f73ae8f0541bcc19c608bca72a61122029abe4d88670`）：
-  含 GUI 界面、全部原生库以及客体系统载荷，**可直接安装**。
-- `Keal-VM-Redroid15-arm64-runtime.tar.gz`（约 1.41 GiB，SHA-256
-  `5c12f23f2088a2bc2cea0fd2c6506e22a7cdf1990c004eeb53ebd76244d44e3e`）：
-  构建所需的 Redroid 15（Android 15，arm64）系统载荷与已展开的 APEX，
-  按 `licenses/android-system-NOTICE.xml` 中的上游通知原样分发。
-- 两个文件均附带 `.sha256` 校验文件。
-
-APK 已用 v3 签名并做 16 KiB 对齐：`keal.vm.preview`、versionCode 1、
-17 个原生库。签名证书由开发者持有，不在仓库或发布物中。
-
-## 快速安装
-
-1. 下载 APK 与 `.sha256`，使用任意终端（如 Termux）执行 `sha256sum -c Keal-Vm-0.0.1-Preview-full.apk.sha256`。
-2. 安装 APK（约 700 MiB，需要足够存储空间）。
-3. 打开 `Keal-Vm` 启动客体。
-
-## 已知限制与错误
-
-- 客体启动在 `AlarmManagerService` 处被拒绝：宿主内核禁止
-  `timerfd_create(8)`（EPERM），且调用方 UID 不是 1000。
-  错误被如实保留并报告为 `BLOCKED_ALARM_PACKAGE_UID`，目前**不修复**。
-- 客体镜像本身缺少 `/product/etc/aconfig_flags.pb` 与
-  `/system_ext/etc/aconfig_flags.pb`（原版镜像即如此），日志中会出现 ENOENT。
-- fs-verity、SELinux、psi 等依赖宿主内核能力的功能受 Android 14 手机限制。
-- 未在真机上完成 App 内桌面验收；不承诺可日常使用。
-
-## 构建
-
-源码构建需要自行准备 Android SDK、NDK 30.0.15729638、
-Kotlin 2.1.20 编译器、Miuix 0.4.5 依赖以及 Redroid 15 系统载荷。
-**仓库与 Release 都不包含 SDK/NDK**。详细步骤见 [docs/BUILDING.md](docs/BUILDING.md)。
-
-## 项目结构
-
-```
-host-app/          Kotlin 宿主 UI、JNI/C、Rust 原生库
-guest-bootstrap/   KealBootstrap 客体初始化
-tests/             源码、组件与打包回归测试
-tools/             审计、打包与校验工具
-scripts/           手动构建脚本
-docs/              构建与测试文档
-licenses/          第三方许可原文（Android NOTICE、依赖许可）
+```sh
+sha256sum -c Keal-Vm-0.0.2-Preview-full.apk.sha256
 ```
 
-## 测试
+| 项目 | 值 |
+| --- | --- |
+| 显示名 | Keal-Vm |
+| 包名 | `keal.vm.preview` |
+| 版本 | `0.0.2-Preview`（versionCode 2） |
+| APK 字节数 | 701,769,458 |
+| APK SHA-256 | `c3c398aa1cdd5e09aaa7881f40ce59927f4b63af2b72f4d48feaba47f82b8931` |
 
-见 [docs/TESTING.md](docs/TESTING.md)。测试只报告实际观察到的结果，
-不包含桌面或完整启动的成功声明。
+## 进展与限制
+
+- 本版收录独立系统服务类路径、私有 Binder、Connectivity 资源读取及 Unix 控制 socket 路径适配的开发进展。沿用原签名、图标与应用身份。
+- 最近一次完整诊断启动在创建 ConnectivityService 时因缺少 `dnsresolver` 失败。单独运行原版 `netd` 时，它等待平台 BPF 初始化。现有兼容接口不代表真实内核 BPF、DNS 或网络已就绪。本版不含宿主网络桥接。
+- 发布校验涵盖 APK 身份、签名、资源、ABI、载荷及 APEX 目录。未以该 APK 在安装后的应用身份下完成桌面验收。
+
+## 源码与构建
+
+`host-app/` 包含 Kotlin、JNI/C、Rust 和应用资源，`guest-bootstrap/` 包含 Java 引导程序，`scripts/`、`tools/` 与 `tests/` 提供构建、校验和测试工具。
+
+源码树不包含 Android 镜像、APK、SDK/NDK、签名私钥、工作目录或客体用户数据。构建所需的外部输入见 [构建说明](docs/BUILDING.md)。原有 `Keal-VM-Redroid15-arm64-runtime.tar.gz` 保留在 `0.0.1-Preview` 发布中；本版不重复分发独立镜像。该文件不能代替全部构建输入。
 
 ## 许可
 
-Keal-VM 自有代码以 **AGPL-3.0** 发布，全文见 [LICENSE](LICENSE)。
-Android/AOSP、Redroid、Miuix、Kotlin、Compose 等第三方组件保留原许可，
-说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [licenses/](licenses/)。
+Keal-VM 自有代码以 [AGPL-3.0](LICENSE) 发布。第三方组件保留原许可，见 [第三方声明](THIRD_PARTY_NOTICES.md) 和 [许可文件](licenses/)。

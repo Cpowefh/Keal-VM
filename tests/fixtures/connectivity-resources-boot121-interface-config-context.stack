@@ -1,0 +1,37 @@
+# Actual boot121 uncached getApplicationInfo caller stack.
+# Source boot121/boot_stderr.log:16882; args=[com.android.connectivity.resources, 268436480, 0].
+# Synthetic proxy/bootstrap frames are evidence, not stable gate keys.
+dalvik.system.VMStack#getThreadStackTrace
+java.lang.Thread#getStackTrace
+keal.vm.guest.KealBootstrap#lambda$installProviderMetadataClient$15
+keal.vm.guest.KealBootstrap$$ExternalSyntheticLambda6#invoke
+java.lang.reflect.Proxy#invoke
+$Proxy10#getApplicationInfo
+android.content.pm.PackageManager#getApplicationInfoAsUserUncached
+android.content.pm.PackageManager#-$$Nest$smgetApplicationInfoAsUserUncached
+android.content.pm.PackageManager$2#recompute
+android.content.pm.PackageManager$2#recompute
+android.app.PropertyInvalidatedCache#query
+android.content.pm.PackageManager#getApplicationInfoAsUserCached
+android.app.ActivityThread#getPackageInfo
+android.app.ContextImpl#createPackageContextAsUser
+android.app.ContextImpl#createPackageContext
+android.net.connectivity.com.android.server.connectivity.ConnectivityResources#getResourcesContext
+android.net.connectivity.com.android.server.connectivity.ConnectivityResources#get
+android.net.connectivity.com.android.server.ethernet.EthernetTracker$Dependencies#getInterfaceConfigFromResource
+android.net.connectivity.com.android.server.ethernet.EthernetTracker#<init>
+android.net.connectivity.com.android.server.ethernet.EthernetTracker#<init>
+android.net.connectivity.com.android.server.ethernet.EthernetService#create
+com.android.server.ConnectivityServiceInitializer#createEthernetService
+com.android.server.ConnectivityServiceInitializer#<init>
+java.lang.reflect.Constructor#newInstance0
+java.lang.reflect.Constructor#newInstance
+com.android.server.SystemServiceManager#startService
+com.android.server.SystemServiceManager#startServiceFromJar
+com.android.server.SystemServer#startOtherServices
+com.android.server.SystemServer#run
+com.android.server.SystemServer#main
+java.lang.reflect.Method#invoke
+keal.vm.guest.KealBootstrap#main
+com.android.internal.os.RuntimeInit#nativeFinishInit
+com.android.internal.os.RuntimeInit#main

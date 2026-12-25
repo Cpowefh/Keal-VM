@@ -26,7 +26,7 @@ def member(z,name):
  with z.open(name) as f:return hashlib.file_digest(f,'sha256').hexdigest()
 try:
  policy=u/'internal-role-policy';policy.mkdir(parents=True,exist_ok=True)
- run('internal-role-policy-compile',['javac','-source','8','-target','8','-classpath',sdk/'platforms/android-35/android.jar','-d',policy,r/'guest-bootstrap/src/keal/vm/guest/KealBootstrap.java',r/'tests/InternalRoleQueryPolicyTest.java',r/'tests/SettingsSelfReadPolicyTest.java',r/'tests/ExtendedRoleQueryPolicyTest.java',r/'tests/RollbackSelfReadPolicyTest.java',r/'tests/AllowlistUserReadPolicyTest.java',r/'tests/ProviderMetadataPolicyTest.java',r/'tests/ProviderUserReadPolicyTest.java',r/'tests/ProviderOnCreateReadPolicyTest.java',r/'tests/ProviderAndroidIdReadPolicyTest.java',r/'tests/ProviderEnsureSettingsReadPolicyTest.java',r/'tests/ProviderSsaidReadPolicyTest.java',r/'tests/ProviderRestrictionsPolicyTest.java',r/'tests/CoreAttributionCheckPackagePolicyTest.java',r/'tests/DropBoxAttributionPolicyTest.java',r/'tests/RoleControllerReadPolicyTest.java',r/'tests/RoleControllerServiceQueryPolicyTest.java',r/'tests/AlarmPackageFailureTest.java'])
+ run('internal-role-policy-compile',['javac','-source','8','-target','8','-classpath',sdk/'platforms/android-35/android.jar','-d',policy,r/'guest-bootstrap/src/keal/vm/guest/KealBootstrap.java',r/'tests/InternalRoleQueryPolicyTest.java',r/'tests/SettingsSelfReadPolicyTest.java',r/'tests/ExtendedRoleQueryPolicyTest.java',r/'tests/RollbackSelfReadPolicyTest.java',r/'tests/AllowlistUserReadPolicyTest.java',r/'tests/ProviderMetadataPolicyTest.java',r/'tests/ProviderUserReadPolicyTest.java',r/'tests/ProviderOnCreateReadPolicyTest.java',r/'tests/ProviderAndroidIdReadPolicyTest.java',r/'tests/ProviderEnsureSettingsReadPolicyTest.java',r/'tests/ProviderSsaidReadPolicyTest.java',r/'tests/ProviderRestrictionsPolicyTest.java',r/'tests/CoreAttributionCheckPackagePolicyTest.java',r/'tests/DropBoxAttributionPolicyTest.java',r/'tests/RoleControllerReadPolicyTest.java',r/'tests/RoleControllerServiceQueryPolicyTest.java',r/'tests/AlarmPackageFailureTest.java',r/'tests/WifiSettingsGlobalReadPolicyTest.java',r/'tests/ConnectivityResourcesPolicyTest.java',r/'tests/ConnectivityResourcesApplicationInfoPolicyTest.java',r/'tests/ConnectivityResourcesInterfaceConfigQueryPolicyTest.java',r/'tests/ConnectivityResourcesInterfaceConfigApplicationInfoPolicyTest.java'])
  run('internal-role-policy-negative',['java','-cp',policy,'keal.vm.guest.InternalRoleQueryPolicyTest'])
  result['internal_role_query_policy_362_positive_negative_cases']=True
  run('settings-self-read-policy-negative',['java','-cp',policy,'keal.vm.guest.SettingsSelfReadPolicyTest'])
@@ -36,9 +36,13 @@ try:
  result['rollback_original_PID_self_bootstrap_read_103_positive_negative_cases']=True
  run('allowlist-self-read-policy-negative',['java','-cp',policy,'keal.vm.guest.AllowlistUserReadPolicyTest'])
  result['first_boot_allowlist_PID_self_metadata_read_74_positive_negative_cases']=True
- for test in ['ProviderMetadataPolicyTest','ProviderUserReadPolicyTest','ProviderOnCreateReadPolicyTest','ProviderAndroidIdReadPolicyTest','ProviderEnsureSettingsReadPolicyTest','ProviderSsaidReadPolicyTest','ProviderRestrictionsPolicyTest','CoreAttributionCheckPackagePolicyTest','DropBoxAttributionPolicyTest','RoleControllerReadPolicyTest','RoleControllerServiceQueryPolicyTest','AlarmPackageFailureTest']:run(test,['java','-cp',policy,'keal.vm.guest.'+test])
+ for test in ['ProviderMetadataPolicyTest','ProviderUserReadPolicyTest','ProviderOnCreateReadPolicyTest','ProviderAndroidIdReadPolicyTest','ProviderEnsureSettingsReadPolicyTest','ProviderSsaidReadPolicyTest','ProviderRestrictionsPolicyTest','CoreAttributionCheckPackagePolicyTest','DropBoxAttributionPolicyTest','RoleControllerReadPolicyTest','RoleControllerServiceQueryPolicyTest','AlarmPackageFailureTest','WifiSettingsGlobalReadPolicyTest','ConnectivityResourcesPolicyTest','ConnectivityResourcesApplicationInfoPolicyTest','ConnectivityResourcesInterfaceConfigQueryPolicyTest','ConnectivityResourcesInterfaceConfigApplicationInfoPolicyTest']:run(test,['java','-cp',policy,'keal.vm.guest.'+test])
  result['provider_original_metadata_and_migration_read_positive_negative_policy_checks']=True
  result['alarm_original_denial_failure_only_diagnostics']=True
+ result['connectivity_resources_exact_query_policy_and_context_trace_only_no_visibility_exception']=True
+ result['connectivity_resources_original_getter_exact_context_scoped_filter_policy']=True
+ result['connectivity_resources_interface_config_query_exact_boot120_stack_policy']=True
+ result['connectivity_resources_interface_config_ApplicationInfo_exact_boot121_stack_policy']=True
 
  run('development-fixture-lock-negative',[sys.executable,r/'tests/diagnostic_fixture_lock_test.py'])
  result['development_diagnostic_refuses_canonical_fixture_before_compile_or_spawn']=True
@@ -159,7 +163,7 @@ try:
  # managed root; no graphics vendor payload required or added to the APK.
  socket_work=integration/'production-unix-sockets'
  if socket_work.exists():socket_work.rename(d/'run-history'/('unix-sockets-'+str(time.time_ns())))
- run('unix-socket-probe-compile',[sdk/'ndk/30.0.15729638/toolchains/llvm/prebuilt/linux-arm64/bin/aarch64-linux-android35-clang','-std=c11','-D_GNU_SOURCE','-O2','-Wall',r/'tests/guest_unix_socket_probe.c','-o',native/'libunixsocketprobe.so'])
+ run('unix-socket-probe-compile',[sdk/'ndk/30.0.15729638/toolchains/llvm/prebuilt/linux-arm64/bin/aarch64-linux-android35-clang','-std=c11','-D_GNU_SOURCE','-O2','-Wall',r/'tests/guest_unix_socket_probe.c','-ldl','-o',native/'libunixsocketprobe.so'])
  run('production-unix-sockets',[sys.executable,r/'tests/guest_graphics_integration.py','--apk',apk,'--mode','unixsocket','--guest-root',root,'--native-dir',native,'--work-dir',socket_work])
  unix_sockets=json.loads((socket_work/'result.json').read_text());assert unix_sockets['returncode']==0 and unix_sockets['exact_shipped_native_modules_verified'];result['actual_APK_real_unix_socket_path_mapping']=unix_sockets
  # The original HWC stream helpers are shipped but opt-in OFF. Verify that

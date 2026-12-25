@@ -44,6 +44,22 @@ static long long now_ms(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t
 static void text(char *out,size_t cap,const char *format,...){size_t n=strlen(out);if(n>=cap-1)return;va_list a;va_start(a,format);vsnprintf(out+n,cap-n,format,a);va_end(a);}
 static int boundary(const char *s){return s&&s[0]=='/'&&!strpbrk(s,"\r\n:#");}
 static char *join(const char *a,const char *b){char *out=NULL;if(asprintf(&out,"%s%s",a,b)<0)return NULL;return out;}
+/* Reads one `export KEY VALUE` entry from the guest init environment file.
+ * This is the same source init uses to hand the classpath set to the child, so
+ * the value is the guest's own declaration rather than a value we invent. */
+static char *environ_export(const char *root,const char *relative,const char *key){
+    char *file=join(root,relative);if(!file)return NULL;FILE *f=fopen(file,"r");free(file);if(!f)return NULL;
+    size_t key_length=strlen(key);char *out=NULL,line[8192];
+    while(fgets(line,sizeof(line),f)){
+        if(strncmp(line,"export ",7))continue;
+        if(strncmp(line+7,key,key_length)||line[7+key_length]!=' ')continue;
+        line[strcspn(line,"\r\n")]=0;
+        const char *value=line+8+key_length;
+        if(!*value||strpbrk(value,"\r\n'\""))break;
+        out=strdup(value);break;
+    }
+    fclose(f);return out;
+}
 static char *list_paths(const char *root,const char *relative,int physical,size_t *count){
     char *file=join(root,relative);if(!file)return NULL;FILE *f=fopen(file,"r");free(file);if(!f)return NULL;
     size_t used=0,cap=65536;char *out=calloc(1,cap);char line[PATH_MAX];*count=0;
@@ -333,9 +349,10 @@ JNIEXPORT void JNICALL Java_keal_vm_GuestRuntime_nativeStopBootAttempt(JNIEnv *e
     if(owned_broker_pid>0&&getpgid(owned_broker_pid)==owned_broker_pid&&owned_broker_pid!=getpgrp())kill(-owned_broker_pid,SIGKILL);
     pthread_mutex_unlock(&boot_lock);
 }
+#include "guest_device_dirs.inc"
 #include "vm_installd_dirs.inc"
 JNIEXPORT jstring JNICALL Java_keal_vm_GuestRuntime_nativeBootAttempt(JNIEnv *env,jobject self,jstring root_arg,jstring logs_arg,jstring native_arg){
-    (void)self;char report[32768]="FULL_BOOT_ATTEMPT build=20261214-keal-vm-0.0.1-Preview-surface2\nmode=native compatibility, no root/container/VM substitution\nrequested_entrypoint=com.android.server.SystemServer\n";
+    (void)self;char report[32768]="FULL_BOOT_ATTEMPT build=20261214-keal-vm-0.0.2-Preview-surface2\nmode=native compatibility, no root/container/VM substitution\nrequested_entrypoint=com.android.server.SystemServer\n";
     pthread_mutex_lock(&boot_lock);if(boot_active){pthread_mutex_unlock(&boot_lock);return (*env)->NewStringUTF(env,"BOOT_ATTEMPT BUSY");}boot_active=1;pthread_mutex_unlock(&boot_lock);
     const char *ra=(*env)->GetStringUTFChars(env,root_arg,NULL),*la=NULL,*na=NULL;
     char root[PATH_MAX],logs[PATH_MAX],native[PATH_MAX];char *bcp=NULL,*logical=NULL,*system=NULL,*library=NULL,*libs=NULL,*preload=NULL,*image=NULL,*locations=NULL,*binary=NULL,*linker=NULL;
@@ -366,6 +383,13 @@ JNIEXPORT jstring JNICALL Java_keal_vm_GuestRuntime_nativeBootAttempt(JNIEnv *en
     ENV("KEAL_VM_GRAPHICS_PASSTHROUGH","1");ENV("KEAL_VM_REDROID_STREAM_LIFETIME","1");ENV("KEAL_VM_COMPOSER_SERVICE_EXPERIMENT","1");ENV("KEAL_VM_DISPLAY_PROFILE","redroid-cpu-stream-rgba-v2");ENV("ANGLE_DEFAULT_PLATFORM","vulkan");ENV("KEAL_VM_SUSPEND_CONTROL_PROFILE","logical-no-kernel-v1");
     char host_battery_dir[PATH_MAX];snprintf(host_battery_dir,sizeof(host_battery_dir),"%s/host_battery",logs);ENV("KEAL_VM_HOST_BATTERY_DIR",host_battery_dir);ENV("KEAL_VM_ORIGINAL_HEALTH","1");
     ENV("BOOTCLASSPATH",bcp);ENV("SYSTEMSERVERCLASSPATH",system);
+    /* The original init exports the standalone system server jar list next to
+     * SYSTEMSERVERCLASSPATH. Zygote consumes it before forking system_server and
+     * the resulting class loaders are what SystemServerClassLoaderFactory finds
+     * already present. Without it the factory rejects every /apex standalone
+     * jar. The value comes from the guest environment file, unmodified. */
+    char *standalone=environ_export(root,"/data/system/environ/classpath","STANDALONE_SYSTEMSERVER_JARS");
+    if(standalone){char *value=env_item("STANDALONE_SYSTEMSERVER_JARS",standalone);free(standalone);if(!value)goto done;if(nenv>=63){free(value);goto done;}items[nenv++]=value;}
     char bootstrap[PATH_MAX],apex_catalog[PATH_MAX],apex_receipt[PATH_MAX];
     snprintf(apex_receipt,sizeof(apex_receipt),"%s/.keal_vm-apex-ready",root);
     char catalog_id[65]={0},bootstrap_id[65]={0};FILE *receipt_file=fopen(apex_receipt,"r");
@@ -417,6 +441,9 @@ JNIEXPORT jstring JNICALL Java_keal_vm_GuestRuntime_nativeBootAttempt(JNIEnv *en
     char installd_path[PATH_MAX],installd_out[PATH_MAX],installd_err[PATH_MAX],installd_marker[256];
     snprintf(installd_path,sizeof(installd_path),"%s/libguestinstalld.so",native);
     snprintf(installd_out,sizeof(installd_out),"%s/installd_stdout.log",logs);snprintf(installd_err,sizeof(installd_err),"%s/installd_stderr.log",logs);
+    /* The original EventHub asserts if its /dev and /dev/input inotify watches
+     * cannot be registered; both must be real directories in the guest tree. */
+    if(prepare_guest_device_dirs(root)){text(report,sizeof(report),"BOOT_ATTEMPT FAILED_GUEST_DEVICE_DIRS errno=%d no_device_node_fabricated=yes\n",errno);goto done;}
     if(prepare_installd_parents(root)){text(report,sizeof(report),"BOOT_ATTEMPT FAILED_INSTALLD_PRIVATE_PARENTS errno=%d no_chown_or_layout_forgery=yes\n",errno);goto done;}
     if(!access(installd_path,R_OK)){
         char *installd_argv[]={linker,installd_path,NULL};
